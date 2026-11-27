@@ -31,7 +31,7 @@
                 <div>
                     <div class="cold-store-kicker mb-2 d-flex align-items-center gap-2">
                         <span><i class="bi bi-snow2 me-1" aria-hidden="true"></i>Temperature monitoring</span>
-                        <a href="{{ route('cold-stores.index') }}" class="cold-store-refresh" aria-label="Refresh cold store temperatures" title="Refresh">
+                        <a href="{{ route('cold-stores.index', ['date' => $selectedDate]) }}" class="cold-store-refresh" aria-label="Refresh cold store temperatures" title="Refresh">
                             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                         </a>
                     </div>
@@ -63,14 +63,20 @@
                                 <div class="min-w-0">
                                     <h2 class="h5 mb-1 text-truncate">{{ $name }}</h2>
                                 </div>
-                                <span class="cold-store-icon flex-shrink-0"><i class="bi bi-thermometer-snow" aria-hidden="true"></i></span>
+                                <span class="cold-store-icon flex-shrink-0">
+                                    <i class="bi bi-thermometer-snow" aria-hidden="true"></i>
+                                </span>
                             </div>
 
                             @if($reading)
                                 <div class="mt-4 mb-4">
-                                    <span class="cold-store-value">{{ number_format($reading->temperature, 1) }}</span><span class="cold-store-unit ms-1">&deg;C</span>
+                                    <span class="cold-store-value">{{ number_format($reading->temperature, 1) }}</span>
+                                    <span class="cold-store-unit ms-1">&deg;C</span>
                                 </div>
-                                <div class="cold-store-updated mt-auto"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>{{ $reading->recorded_at->format('d M Y, h:i A') }}</div>
+                                <div class="cold-store-updated mt-auto">
+                                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+                                    {{ $reading->recorded_at->format('d M Y, h:i A') }}
+                                </div>
                             @else
                                 <div class="mt-4 mb-4 text-secondary">
                                     <div class="fs-5 fw-semibold">No reading yet</div>
@@ -82,5 +88,40 @@
                 </div>
             @endforeach
         </div>
+
+        <section class="mt-4" aria-labelledby="history-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <div>
+                    <h2 id="history-heading" class="h4 mb-1">Temperature history</h2>
+                    <p class="text-secondary mb-0">Select a date to view readings for each cold store.</p>
+                </div>
+                <form method="GET" action="{{ route('cold-stores.index') }}" class="d-flex align-items-end gap-2">
+                    <div>
+                        <label for="history-date" class="form-label">Date</label>
+                        <input id="history-date" class="form-control" type="date" name="date" value="{{ $selectedDate }}" required>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Show</button>
+                </form>
+            </div>
+            <article class="card cold-store-card">
+                <div class="card-body">
+                    @if($hourly->isEmpty())
+                        <p class="text-secondary mb-0 py-4">No readings for this date.</p>
+                    @else
+                        <div style="height: 380px">
+                            <canvas id="cold-store-chart" role="img" aria-label="Hourly average temperatures for {{ $selectedDate }}"
+                                data-chart="{{ json_encode(['stores' => $stores, 'hourly' => $hourly]) }}"></canvas>
+                        </div>
+                        <p class="small text-secondary mb-0 mt-2">Hourly averages. Gaps indicate hours without readings. Select a legend item to hide or show a store.</p>
+                    @endif
+                </div>
+            </article>
+        </section>
     </div>
 @endsection
+
+@push('scripts')
+    @vite('resources/js/cold-store-chart.js')
+@endpush
+
+

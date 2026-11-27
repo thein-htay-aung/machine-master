@@ -68,9 +68,33 @@
                 </div>
             @endforeach
         </div>
+        <section class="mt-4" aria-labelledby="room-history-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <div><h2 id="room-history-heading" class="h4 mb-1">Temperature &amp; humidity history</h2><p class="text-secondary mb-0">Select a date to compare rooms.</p></div>
+                <form method="GET" action="{{ route('room-monitoring.index') }}" class="d-flex align-items-end gap-2">
+                    <div><label for="room-history-date" class="form-label">Date</label><input id="room-history-date" class="form-control" type="date" name="date" value="{{ $selectedDate }}" required></div>
+                    <button type="submit" class="btn btn-primary">Show</button>
+                </form>
+            </div>
+            @if($hourly->isEmpty())
+                <div class="card room-card"><div class="card-body text-secondary">No readings for this date.</div></div>
+            @else
+                @foreach(['temperature' => 'Temperature', 'humidity' => 'Humidity'] as $metric => $title)
+                    <article class="card room-card mb-3"><div class="card-body">
+                        <h3 class="h5">{{ $title }}</h3>
+                        <div style="height: 380px"><canvas data-room-chart="{{ $metric }}" data-chart="{{ json_encode(['locations' => $locations, 'hourly' => $hourly]) }}" role="img" aria-label="Hourly average {{ strtolower($title) }} for {{ $selectedDate }}"></canvas></div>
+                        <p class="small text-secondary mb-0 mt-2">Hourly averages. Gaps indicate hours without readings. Select a legend item to hide or show a room.</p>
+                    </div></article>
+                @endforeach
+            @endif
+        </section>
     </div>
 
     <script>
         setTimeout(function () { window.location.reload(); }, 60000);
     </script>
 @endsection
+
+@push('scripts')
+    @vite('resources/js/room-monitoring-chart.js')
+@endpush

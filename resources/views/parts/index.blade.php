@@ -80,7 +80,7 @@
                         <thead class="table-success">
                             <tr>
                                 <th scope="col">#</th>
-                                <th scope="col">Image</th>
+                                {{-- <th scope="col">Image</th> --}}
                                 <th scope="col">Name</th>
                                 <th scope="col">Model</th>
                                 <th scope="col">Brand</th>
@@ -98,9 +98,9 @@
                                 <tr>
                                     <td class="text-center align-middle">{{ $parts->firstItem() + $loop->index }}</td>
 
-                                    <td class="align-middle text-center">
+                                    {{-- <td class="align-middle text-center">
                                         <img src="{{ $part->image_url }}"  style="width: 36px; height: 36px; object-fit: cover; border-radius: 0.35rem;">
-                                    </td>
+                                    </td> --}}
 
                                     <td class="align-middle">{{ $part->name }}</td>
                                     <td class="align-middle">{{ $part->model ?? '-' }}</td>
