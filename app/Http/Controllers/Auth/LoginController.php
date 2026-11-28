@@ -27,13 +27,13 @@ class LoginController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
-            if (!$user->hasVerifiedEmail()) {
-                Auth::logout();
-                return back()->withErrors(['email' => 'Please verify your email before logging in.']);
-            }
             if (!$user->isEnabled()) {
                 Auth::logout();
                 return back()->withErrors(['email' => 'Your account has been disabled.']);
+            }
+            if ($user->hasRole('monitoring_viewer')) {
+                $request->session()->forget('url.intended');
+                return redirect()->route('cold-stores.index');
             }
             return redirect()->intended(route('dashboard'));
         }

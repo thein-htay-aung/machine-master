@@ -18,6 +18,9 @@
                         {{ session('success') }}
                     </div>
                 @endif
+                @if (session('error'))
+                    <div class="alert alert-danger">{{ session('error') }}</div>
+                @endif
 
                 <div class="table-responsive">
                     <table class="table table-hover table-bordered">
@@ -29,7 +32,6 @@
                                 <th scope="col">Role</th>
                                 <th scope="col">Department</th>
                                 <th scope="col" class="text-center">Plant</th>
-                                <th scope="col" class="text-center">Verified</th>
                                 <th scope="col" class="text-center">Status</th>
                                 <th scope="col" class="text-center">Actions</th>
                             </tr>
@@ -44,13 +46,6 @@
                                     <td class="align-middle">{{ $user->department?->name ?? '-' }}</td>
                                     <td class="text-center align-middle">{{ $user->plant?->name ?? '-' }}</td>
                                     <td class="text-center align-middle">
-                                        @if($user->hasVerifiedEmail())
-                                            <span class="badge bg-success">Yes</span>
-                                        @else
-                                            <span class="badge bg-warning">No</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center align-middle">
                                         @if($user->isEnabled())
                                             <span class="badge bg-success">Enabled</span>
                                         @else
@@ -61,11 +56,11 @@
                                         <div class="d-flex justify-content-center gap-2 flex-wrap">
                                             <a href="{{ route('users.show', $user->id) }}" class="btn btn-sm p-0 border-0 bg-transparent text-info" title="Detail"><i class="bi bi-eye fs-5"></i></a>
                                             <a href="{{ route('users.edit', $user->id) }}" class="btn btn-sm p-0 border-0 bg-transparent text-warning" title="Edit"><i class="bi bi-pencil-square fs-5"></i></a>
-                                            @if(!$user->isSuperAdmin() && $user->isEnabled())
-                                                <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Disable this user?');" class="m-0">
+                                            @if(!$user->isSuperAdmin())
+                                                <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Permanently delete this user? This cannot be undone.');" class="m-0">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent text-danger" title="Disable"><i class="bi bi-person-x fs-5"></i></button>
+                                                    <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent text-danger" title="Delete"><i class="bi bi-trash fs-5"></i></button>
                                                 </form>
                                             @endif
                                         </div>
@@ -73,7 +68,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="text-center">No users found.</td>
+                                    <td colspan="8" class="text-center">No users found.</td>
                                 </tr>
                             @endforelse
 

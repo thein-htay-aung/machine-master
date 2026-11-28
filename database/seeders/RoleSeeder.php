@@ -15,6 +15,7 @@ class RoleSeeder extends Seeder
     public function run(): void
     {
         $roles = [
+            ['name' => 'monitoring_viewer', 'description' => 'Can view cold store and room monitoring'],
             ['name' => 'viewer', 'description' => 'Can view records and download Excel files'],
             ['name' => 'editor', 'description' => 'Viewer access plus create and edit records'],
             ['name' => 'admin', 'description' => 'Editor access plus delete records'],

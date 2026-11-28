@@ -177,7 +177,7 @@
                     <i class="bi bi-list fs-5" aria-hidden="true"></i>
                 </button>
             @endauth
-            <a class="navbar-brand fw-semibold" href="{{ route('dashboard') }}">
+            <a class="navbar-brand fw-semibold" href="{{ route(auth()->user()?->hasRole('monitoring_viewer') ? 'cold-stores.index' : 'dashboard') }}">
                 <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Machine Master') }} logo" class="app-logo me-2">
                 {{ config('app.name', 'Machine Master') }}
             </a>
@@ -217,6 +217,7 @@
                         </div>
                         {{-- <h6 class="text-uppercase text-white-50 mb-3">Menu</h6> --}}
                         <ul class="nav nav-pills flex-column">
+                            @unless(auth()->user()->hasRole('monitoring_viewer'))
                             <li class="nav-item mb-1">
                                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : 'text-white-50' }}" href="{{ route('dashboard') }}">
                                     <i class="bi bi-speedometer2 sidebar-nav-icon" aria-hidden="true"></i>
@@ -293,6 +294,7 @@
                                 </div>
                             </li>
 
+                            @endunless
                             <li class="nav-item mb-1">
                                 <a class="nav-link {{ request()->routeIs('cold-stores.*') ? 'active' : 'text-white-50' }}" href="{{ route('cold-stores.index') }}">
                                     <i class="bi bi-thermometer-snow sidebar-nav-icon" aria-hidden="true"></i>

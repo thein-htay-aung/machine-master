@@ -41,7 +41,7 @@
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center">
-                                <a href="{{ route('password.request') }}" class="text-decoration-none">Forgot password?</a>
+                                <span class="text-secondary small">Forgot your password? Contact your Super Admin.</span>
                                 <button type="submit" class="btn btn-primary">Login</button>
                             </div>
                         </form>

@@ -9,7 +9,7 @@ use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -37,7 +37,7 @@ class UserController extends Controller
      */
     public function create()
     {
-        $roles = Role::whereIn('name', ['viewer', 'editor', 'admin'])->orderBy('name')->get();
+        $roles = Role::whereIn('name', ['monitoring_viewer', 'viewer', 'editor', 'admin'])->orderBy('name')->get();
         $departments = Department::where('name', '!=', 'System')->orderBy('name')->get();
         $plants = $this->userSelectablePlants();
         $defaultPlantId = $this->defaultUserPlantId();
@@ -56,36 +56,20 @@ class UserController extends Controller
             'role_id' => 'required|exists:roles,id',
             'department_id' => 'required|exists:departments,id',
             'plant_id' => ['required', $this->userPlantValidationRule()],
+            'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $password = Str::random(8);
-        $user = User::create([
+        User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($password),
+            'password' => Hash::make($request->password),
             'role_id' => $request->role_id,
             'department_id' => $request->department_id,
             'plant_id' => $request->plant_id,
             'status' => true,
         ]);
 
-        // Send email with password and verification link
-        Mail::to($user->email)->send(new \App\Mail\UserCreated($user, $password));
-
-        return redirect()->route('users.index')->with('success', 'User created and email sent.');
-    }
-
-    /**
-     * Send an email notification to the user.
-     */
-    public function sendEmail(User $user)
-    {
-        try {
-            Mail::to($user->email)->send(new \App\Mail\UserCreated($user, null));
-            return redirect()->route('users.show', $user)->with('success', 'Email sent to the user.');
-        } catch (\Throwable $e) {
-            return redirect()->route('users.show', $user)->with('error', 'Failed to send email: ' . $e->getMessage());
-        }
+        return redirect()->route('users.index')->with('success', 'User created. Share the login details with the user privately.');
     }
 
     /**
@@ -94,7 +78,6 @@ class UserController extends Controller
     public function show(User $user)
     {
         $user->load(['role', 'department', 'plant']);
-
         return view('users.show', compact('user'));
     }
 
@@ -104,8 +87,8 @@ class UserController extends Controller
     public function edit(User $user)
     {
         $roleNames = $user->isSuperAdmin()
-            ? ['viewer', 'editor', 'admin', 'superadmin']
-            : ['viewer', 'editor', 'admin'];
+            ? ['monitoring_viewer', 'viewer', 'editor', 'admin', 'superadmin']
+            : ['monitoring_viewer', 'viewer', 'editor', 'admin'];
         $roles = Role::whereIn('name', $roleNames)->orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
         $plants = $this->userSelectablePlants();
@@ -129,26 +112,26 @@ class UserController extends Controller
         ]);
 
         $user->update([
-            'name' => $request->name,
-            'email' => $request->email,
-            'role_id' => $request->role_id,
-            'department_id' => $request->department_id,
-            'plant_id' => $request->plant_id,
-            'status' => $request->boolean('status'),
+                'name' => $request->name,
+                'email' => $request->email,
+                'role_id' => $request->role_id,
+                'department_id' => $request->department_id,
+                'plant_id' => $request->plant_id,
+                'status' => $request->boolean('status'),
         ]);
 
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
 
-    public function sendResetLink(User $user)
+    public function resetPassword(Request $request, User $user)
     {
-        $status = Password::sendResetLink(['email' => $user->email]);
+        $request->validate(['password' => 'required|string|min:8|confirmed']);
+        DB::transaction(function () use ($request, $user) {
+            $user->forceFill(['password' => Hash::make($request->password), 'remember_token' => Str::random(60)])->save();
+            Password::broker()->deleteToken($user);
+        });
 
-        if ($status === Password::RESET_LINK_SENT) {
-            $user->update(['status' => false]);
-        }
-
-        return redirect()->route('users.edit', $user)->with($status === Password::RESET_LINK_SENT ? ['success' => 'Password reset email sent. User has been disabled until they reset their password.'] : ['error' => __($status)]);
+        return redirect()->route('users.edit', $user)->with('success', 'Password updated. Share it with the user privately.');
     }
 
     public function editPassword()
@@ -169,9 +152,9 @@ class UserController extends Controller
             return back()->withErrors(['current_password' => 'The current password is incorrect.']);
         }
 
-        $user->update([
-            'password' => Hash::make($request->password),
-        ]);
+        DB::transaction(function () use ($user, $request) {
+            $user->update(['password' => Hash::make($request->password)]);
+        });
 
         Auth::logout();
         $request->session()->invalidate();
@@ -198,13 +181,33 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'User disabled.');
     }
 
-    /**
-     * Disable the specified user instead of removing audit history.
-     */
     public function destroy(User $user)
     {
-        $user->update(['status' => false]);
-        return redirect()->route('users.index')->with('success', 'User disabled.');
+        if ($user->isSuperAdmin() || $user->is(auth()->user())) {
+            return redirect()->route('users.index')->with('error', 'Super Admin accounts cannot be deleted.');
+        }
+
+        $deleted = DB::transaction(function () use ($user) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            foreach (['machines', 'parts', 'units', 'categories'] as $table) {
+                if (DB::table($table)->where(fn ($query) => $query->where('created_by', $lockedUser->id)->orWhere('updated_by', $lockedUser->id))->exists()) {
+                    return false;
+                }
+            }
+            foreach (['purchases', 'issues', 'stock_adjustments'] as $table) {
+                if (DB::table($table)->where('created_by', $lockedUser->id)->exists()) {
+                    return false;
+                }
+            }
+
+            Password::broker()->deleteToken($lockedUser);
+            $lockedUser->delete();
+            return true;
+        });
+
+        return redirect()->route('users.index')->with($deleted
+            ? ['success' => 'User deleted.']
+            : ['error' => 'This user is linked to existing records and cannot be deleted. You can disable the account instead.']);
     }
 
     private function userSelectablePlants()
