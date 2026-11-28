@@ -11,7 +11,7 @@
                         @if($machine->parts->isEmpty()) disabled aria-disabled="true" class="btn btn-sm btn-light disabled" @endif>
                         Copy To
                     </button>
-                    <a href="{{ route('machines.show', $machine->id) }}" class="btn btn-sm btn-light">Back to Machine</a>
+                    <a href="{{ route('machines.show', $machine->id) }}" class="btn btn-sm btn-light"><span aria-hidden="true">&larr;</span> Back to Machine</a>
                 </div>
             </div>
 

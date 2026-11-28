@@ -24,7 +24,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'login']);
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'enabled'])->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/account/password', [UserController::class, 'editPassword'])->name('account.password.edit');
     Route::put('/account/password', [UserController::class, 'updatePassword'])->name('account.password.update');

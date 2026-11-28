@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="d-flex justify-content-between">
-                    <a href="{{ route('login') }}" class="btn btn-secondary">Back</a>
+                    <a href="{{ route('login') }}" class="btn btn-secondary"><span aria-hidden="true">&larr;</span> Back</a>
                     <button type="submit" class="btn btn-primary">Reset Password</button>
                 </div>
             </form>
