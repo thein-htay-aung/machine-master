@@ -14,6 +14,8 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ColdStoreController;
 use App\Http\Controllers\RoomMonitoringController;
+use App\Http\Controllers\FuelController;
+use App\Http\Controllers\MeterController;
 
 Route::get('/', function () {
     return redirect()->route(auth()->user()?->hasRole('monitoring_viewer') ? 'cold-stores.index' : 'dashboard');
@@ -35,6 +37,9 @@ Route::middleware(['auth', 'enabled'])->group(function () {
     });
 
     Route::middleware('role:viewer,editor,admin,superadmin')->group(function () {
+        Route::get('/fuel', [FuelController::class, 'index'])->name('fuel.index');
+        Route::get('/meters', [MeterController::class, 'index'])->name('meters.index');
+        Route::get('/fuel/machine-report', [MeterController::class, 'fuelReport'])->name('meters.fuel-report');
         Route::get('/dashboard', [MachineController::class, 'dashboard'])->name('dashboard');
         Route::get('/machines/export', [MachineController::class, 'export'])->name('machines.export');
         Route::resource('machines', MachineController::class)->only(['index', 'show'])->whereNumber('machine');
@@ -63,6 +68,14 @@ Route::middleware(['auth', 'enabled'])->group(function () {
     });
 
     Route::middleware('role:editor,admin,superadmin')->group(function () {
+        Route::get('/fuel/setup', [FuelController::class, 'setup'])->name('fuel.setup');
+        Route::get('/meters/setup', [MeterController::class, 'setup'])->name('meters.setup');
+        Route::post('/meters/setup', [MeterController::class, 'saveSetup'])->name('meters.setup.save');
+        Route::get('/meters/edit', [MeterController::class, 'edit'])->name('meters.edit');
+        Route::post('/meters/edit', [MeterController::class, 'save'])->name('meters.save');
+        Route::post('/fuel/setup', [FuelController::class, 'saveSetup'])->name('fuel.setup.save');
+        Route::get('/fuel/edit', [FuelController::class, 'edit'])->name('fuel.edit');
+        Route::post('/fuel/edit', [FuelController::class, 'saveDay'])->name('fuel.save');
         Route::get('/machines/import', [MachineController::class, 'importForm'])->name('machines.import');
         Route::post('/machines/import', [MachineController::class, 'import'])->name('machines.import.store');
         Route::resource('machines', MachineController::class)->only(['create', 'store', 'edit', 'update']);

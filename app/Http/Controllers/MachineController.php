@@ -14,7 +14,9 @@ use App\Models\Issue;
 use App\Models\Purchase;
 use App\Models\StockAdjustment;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -229,7 +231,35 @@ class MachineController extends Controller
      */
     public function destroy(Request $request, Machine $machine)
     {
-        $machine->delete();
+        try {
+            $deleted = DB::transaction(function () use ($machine) {
+                $machine = Machine::whereKey($machine->id)->lockForUpdate()->firstOrFail();
+                $hasMeterReadings = DB::table('machine_meter_readings')->where('machine_id', $machine->id)->exists();
+                $hasFuelUsage = DB::table('fuel_machine_usages')->where('machine_id', $machine->id)->exists();
+
+                if ($hasMeterReadings || $hasFuelUsage) {
+                    return false;
+                }
+
+                DB::table('machine_meters')->where('machine_id', $machine->id)->delete();
+                DB::table('fuel_machines')->where('machine_id', $machine->id)->delete();
+                $machine->delete();
+
+                return true;
+            });
+        } catch (QueryException $exception) {
+            if (!in_array($exception->getCode(), ['23000', '23503'], true)) {
+                throw $exception;
+            }
+
+            return redirect()->route('machines.index', $request->query())
+                ->with('error', 'This machine cannot be deleted because it is linked to other records.');
+        }
+
+        if (!$deleted) {
+            return redirect()->route('machines.index', $request->query())
+                ->with('error', 'This machine cannot be deleted because it has fuel usage or meter readings. Its history is preserved.');
+        }
 
         return redirect()->route('machines.index', $request->query())->with('info', 'Machine deleted successfully.');
     }

@@ -29,6 +29,12 @@
                     </div>
                 @endif
 
+                @if (session('error'))
+                    <div class="alert alert-danger" role="alert">
+                        {{ session('error') }}
+                    </div>
+                @endif
+
                 <div class="mb-4">
                     <form method="GET" action="{{ route('machines.index') }}" class="row gx-3 gy-3 align-items-end">
                         <div class="col-md-2">

@@ -155,6 +155,24 @@
             }
         }
 
+        .record-table-scroll {
+            max-height: 70vh;
+            overflow: auto;
+        }
+
+        .record-table-scroll thead {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        @media (max-width: 767.98px) {
+            .record-table-scroll table,
+            .fuel-mobile-records {
+                font-size: 0.875rem;
+            }
+        }
+
         .parts-toggle {
             position: relative;
         }
@@ -228,6 +246,17 @@
                                 <a class="nav-link {{ request()->routeIs('machines.*') ? 'active' : 'text-white-50' }}" href="{{ route('machines.index') }}">
                                     <i class="bi bi-gear-wide-connected sidebar-nav-icon" aria-hidden="true"></i>
                                     <span class="sidebar-nav-text">Machines</span>
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {{ request()->routeIs('fuel.*') ? 'active' : 'text-white-50' }}" href="{{ route('fuel.index') }}">
+                                    <i class="bi bi-droplet sidebar-nav-icon" aria-hidden="true"></i><span class="sidebar-nav-text">Fuel Usage</span>
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {{ request()->routeIs('meters.*') ? 'active' : 'text-white-50' }}" href="{{ route('meters.index') }}">
+                                    <i class="bi bi-speedometer sidebar-nav-icon" aria-hidden="true"></i>
+                                    <span class="sidebar-nav-text">Meter Readings</span>
                                 </a>
                             </li>
                             <li class="nav-item mb-1">
