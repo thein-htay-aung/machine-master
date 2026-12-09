@@ -70,12 +70,7 @@
                 </div>
                 @if($machines->isNotEmpty())
                     @php
-                        $fuelGroups = [
-                            'generator' => 'Generator fuel usage',
-                            'compressor' => 'Air compressor fuel usage',
-                            'boiler' => 'Boiler fuel usage',
-                            'other' => 'Other machine fuel usage',
-                        ];
+                        $fuelGroups = \App\Support\MachineChartGroups::LABELS + ['other' => 'Other machines'];
                     @endphp
                     @foreach($fuelGroups as $type => $title)
                         @php
@@ -97,7 +92,7 @@
                                 );
                             @endphp
                             @include('components.machine-usage-chart', [
-                                'title' => $title,
+                                'title' => $title.' fuel usage',
                                 'description' => 'Litres used by each machine. Gaps indicate missing quantities. Select a machine in the legend to hide or show it.',
                                 'chartData' => $fuelChart,
                                 'hasValues' => $hasFuelValues,
@@ -112,7 +107,7 @@
                                 <div>
                                     <strong>{{ $row['date'] }}</strong>
                                     @unless($row['day'])
-                                        <small class="text-muted d-block">No record · Balance: {{ $row['balance'] === null ? '—' : $fmt($row['balance']) }} L</small>
+                                        <small class="text-muted d-block">No record · Balance: {{ $row['balance'] === null ? '-' : $fmt($row['balance']) }} L</small>
                                     @endunless
                                 </div>
                                 @if(auth()->user()->canEditRecords())
@@ -123,11 +118,11 @@
                             </div>
                             @if($row['day'])
                             <div class="card-body py-2">
-                                <div class="d-flex justify-content-between gap-2"><span>In</span><span>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 2) : '—' }}</span></div>
+                                <div class="d-flex justify-content-between gap-2"><span>In</span><span>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 2) : '-' }}</span></div>
                                 @foreach($machines as $machine)
                                     <div class="d-flex justify-content-between gap-2">
                                         <span>{{ $machine->name }} <small class="text-muted">({{ $machine->control_no }})</small></span>
-                                        <span class="text-end text-nowrap">{{ array_key_exists($machine->id, $row['machines']) ? $fmt($row['machines'][$machine->id]).' L' : '—' }}</span>
+                                        <span class="text-end text-nowrap">{{ array_key_exists($machine->id, $row['machines']) ? $fmt($row['machines'][$machine->id]).' L' : '-' }}</span>
                                     </div>
                                 @endforeach
                                 <div class="d-flex justify-content-between gap-2">
@@ -135,11 +130,11 @@
                                     @if($row['others']->isNotEmpty())
                                         <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="modal" data-bs-target="#others{{ $loop->index }}">{{ number_format($row['others']->sum('quantity'), 2) }}</button>
                                     @else
-                                        <span>—</span>
+                                        <span>-</span>
                                     @endif
                                 </div>
-                                <div class="d-flex justify-content-between gap-2"><span>Total out</span><span>{{ $row['day'] ? $fmt($row['out']) : '—' }}</span></div>
-                                <div class="d-flex justify-content-between gap-2 fw-bold border-top mt-1 pt-1"><span>Balance</span><span>{{ $row['balance'] === null ? '—' : $fmt($row['balance']) }}</span></div>
+                                <div class="d-flex justify-content-between gap-2"><span>Total out</span><span>{{ $row['day'] ? $fmt($row['out']) : '-' }}</span></div>
+                                <div class="d-flex justify-content-between gap-2 fw-bold border-top mt-1 pt-1"><span>Balance</span><span>{{ $row['balance'] === null ? '-' : $fmt($row['balance']) }}</span></div>
                             </div>
                             @endif
                         </div>
@@ -153,7 +148,7 @@
                             @endforeach
                             <div class="d-flex justify-content-between gap-2"><span>Others</span><span>{{ $fmt($totals['others']) }}</span></div>
                             <div class="d-flex justify-content-between gap-2"><span>Total out</span><span>{{ $fmt($totals['out']) }}</span></div>
-                            <div class="d-flex justify-content-between gap-2 fw-bold border-top mt-1 pt-1"><span>Closing balance</span><span>{{ $balance === null ? '—' : $fmt($balance) }}</span></div>
+                            <div class="d-flex justify-content-between gap-2 fw-bold border-top mt-1 pt-1"><span>Closing balance</span><span>{{ $balance === null ? '-' : $fmt($balance) }}</span></div>
                         </div>
                     </div>
                 </div>
@@ -171,10 +166,7 @@
                             </tr>
                             <tr>
                                 @foreach($machines as $machine)
-                                    <th class="fw-normal">{{ $machine->name }}
-                                        <br>
-                                        <small>{{ $machine->control_no }}</small>
-                                    </th>
+                                    <th class="fw-normal">{{ $machine->name }}</th>
                                 @endforeach
                                 <th class="fw-normal">Others</th>
                                 <th class="fw-normal">Total</th>
@@ -187,7 +179,7 @@
                                     <td>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 2) : '' }}</td>
                                     @foreach($machines as $machine)
                                         <td>
-                                            {{ array_key_exists($machine->id, $row['machines']) ? $fmt($row['machines'][$machine->id]).' L' : '—' }}
+                                            {{ array_key_exists($machine->id, $row['machines']) ? $fmt($row['machines'][$machine->id]).' L' : '-' }}
                                         </td>
                                     @endforeach
                                     <td>
@@ -198,7 +190,7 @@
                                         @endif
                                     </td>
                                     <td>{{ $row['day'] ? $fmt($row['out']) : '' }}</td>
-                                    <td>{{ $row['balance'] === null ? '—' : $fmt($row['balance']) }}</td>
+                                    <td>{{ $row['balance'] === null ? '-' : $fmt($row['balance']) }}</td>
                                     @if(auth()->user()->canEditRecords())
                                         <td class="text-center">
                                             <a class="btn btn-sm p-0 border-0 bg-transparent {{ $row['day'] ? 'text-warning' : 'text-primary' }}" href="{{ route('fuel.edit', ['plant_id' => $plant, 'date' => $row['date']]) }}" title="{{ $row['day'] ? 'Edit' : 'Add' }}" aria-label="{{ $row['day'] ? 'Edit' : 'Add' }} fuel record for {{ $row['date'] }}">
@@ -218,7 +210,7 @@
                                 @endforeach
                                 <td>{{ $fmt($totals['others']) }}</td>
                                 <td>{{ $fmt($totals['out']) }}</td>
-                                <td>{{ $balance === null ? '—' : $fmt($balance) }}</td>
+                                <td>{{ $balance === null ? '-' : $fmt($balance) }}</td>
                                 @if(auth()->user()->canEditRecords())
                                     <td></td>
                                 @endif
@@ -232,7 +224,7 @@
                             <div class="modal-dialog modal-lg">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h5 class="modal-title">Other usage — {{ $row['date'] }}</h5>
+                                        <h5 class="modal-title">Other usage - {{ $row['date'] }}</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
                                         </button>
                                     </div>
@@ -241,8 +233,8 @@
                                             @foreach($row['others'] as $other)
                                                 <div class="border rounded p-2 mb-2">
                                                     <div class="d-flex justify-content-between gap-2"><strong>{{ $other->purpose }}</strong><strong>{{ number_format((float) $other->quantity, 2) }} L</strong></div>
-                                                    <div>Car number: {{ $other->car_number ?: '—' }}</div>
-                                                    <div class="text-break">Note: {{ $other->note ?: '—' }}</div>
+                                                    <div>Car number: {{ $other->car_number ?: '-' }}</div>
+                                                    <div class="text-break">Note: {{ $other->note ?: '-' }}</div>
                                                 </div>
                                             @endforeach
                                         </div>
@@ -260,9 +252,9 @@
                                                     @foreach($row['others'] as $other)
                                                         <tr>
                                                             <td>{{ $other->purpose }}</td>
-                                                            <td>{{ $other->car_number ?: '—' }}</td>
+                                                            <td>{{ $other->car_number ?: '-' }}</td>
                                                             <td>{{ number_format((float) $other->quantity, 2) }}</td>
-                                                            <td>{{ $other->note ?: '—' }}</td>
+                                                            <td>{{ $other->note ?: '-' }}</td>
                                                         </tr>
                                                     @endforeach
                                                 </tbody>

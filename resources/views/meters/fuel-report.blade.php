@@ -52,7 +52,7 @@
                                     <div class="card-body p-3">
                                         <div class="small text-muted">{{ $machine->name }} ({{ $machine->control_no }})</div>
                                         <div class="fs-5 fw-semibold mt-1">
-                                            {{ $summary['rate'] !== null ? number_format($summary['rate'], 2).' L/h' : '—' }}
+                                            {{ $summary['rate'] !== null ? number_format($summary['rate'], 2).' L/h' : '-' }}
                                         </div>
                                         <div class="small text-muted">Monthly fuel rate</div>
                                     </div>
@@ -106,10 +106,10 @@
                                         @foreach($machines as $machine)
                                             @php($entry = $entries[$machine->id])
                                             <td>
-                                                {{ $entry['hours'] !== null ? number_format($entry['hours'], 2) : '—' }}
+                                                {{ $entry['hours'] !== null ? number_format($entry['hours'], 2) : '-' }}
                                             </td>
-                                            <td>{{ $entry['fuel'] !== null ? number_format((float) $entry['fuel'], 2) : '—' }}</td>
-                                            <td>{{ $entry['rate'] !== null ? number_format($entry['rate'], 2) : '—' }}</td>
+                                            <td>{{ $entry['fuel'] !== null ? number_format((float) $entry['fuel'], 2) : '-' }}</td>
+                                            <td>{{ $entry['rate'] !== null ? number_format($entry['rate'], 2) : '-' }}</td>
                                         @endforeach
                                     </tr>
                                 @endforeach
@@ -119,9 +119,9 @@
                                     <th scope="row" class="text-start">Monthly total</th>
                                     @foreach($machines as $machine)
                                         @php($summary = $summaries[$machine->id])
-                                        <td>{{ $summary['hours'] !== null ? number_format($summary['hours'] / 100, 2) : '—' }}</td>
+                                        <td>{{ $summary['hours'] !== null ? number_format($summary['hours'] / 100, 2) : '-' }}</td>
                                         <td>{{ number_format($summary['fuel'] / 100, 2) }}</td>
-                                        <td>{{ $summary['rate'] !== null ? number_format($summary['rate'], 2) : '—' }}</td>
+                                        <td>{{ $summary['rate'] !== null ? number_format($summary['rate'], 2) : '-' }}</td>
                                     @endforeach
                                 </tr>
                             </tfoot>

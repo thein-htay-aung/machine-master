@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesPlantOptions;
+use App\Support\MachineChartGroups;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class FuelController extends Controller
 {
@@ -86,12 +88,30 @@ class FuelController extends Controller
     public function saveSetup(Request $request)
     {
         $plant = $this->plant($request);
-        $data = $request->validate(['opening_balance' => 'required|numeric|min:0|max:9999999999999|decimal:0,2', 'machines' => 'array', 'machines.*' => ['integer', 'distinct', Rule::exists('machines', 'id')->where('plant_id', $plant)]]);
+        $data = $request->validate([
+            'opening_balance' => 'required|numeric|min:0|max:9999999999999|decimal:0,2',
+            'machines' => 'array',
+            'machines.*' => ['integer', 'distinct', Rule::exists('machines', 'id')->where('plant_id', $plant)],
+            'categories' => 'array',
+            'categories.*' => ['nullable', Rule::in(array_keys(MachineChartGroups::LABELS))],
+        ]);
+        $selected = array_map('intval', $data['machines'] ?? []);
+        foreach (array_keys($data['categories'] ?? []) as $id) {
+            abort_unless(in_array((int) $id, $selected, true), 422);
+        }
+        foreach ($selected as $id) {
+            if (empty($data['categories'][$id])) {
+                throw ValidationException::withMessages(["categories.$id" => 'Select a category for every fuel machine.']);
+            }
+        }
         DB::transaction(function () use ($plant, $data) {
             DB::table('fuel_settings')->updateOrInsert(['plant_id' => $plant], ['opening_balance' => $data['opening_balance'], 'updated_at' => now()]);
             $ids = DB::table('machines')->where('plant_id', $plant)->pluck('id');
             DB::table('fuel_machines')->whereIn('machine_id', $ids)->update(['active' => false]);
-            foreach ($data['machines'] ?? [] as $id) DB::table('fuel_machines')->updateOrInsert(['machine_id' => $id], ['active' => true]);
+            foreach ($data['machines'] ?? [] as $id) {
+                DB::table('fuel_machines')->updateOrInsert(['machine_id' => $id], ['active' => true]);
+                DB::table('machines')->where('id', $id)->where('plant_id', $plant)->update(['usage_group' => $data['categories'][$id]]);
+            }
         });
         return redirect()->route('fuel.index', ['plant_id' => $plant])->with('success', 'Fuel setup saved.');
     }

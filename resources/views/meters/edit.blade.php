@@ -4,7 +4,7 @@
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="my-2">Meter readings — {{ \App\Models\Plant::find($plant)?->name }} — {{ $date }}</h5>
+                <h5 class="my-2">Meter readings - {{ \App\Models\Plant::find($plant)?->name }} - {{ $date }}</h5>
                 <a href="{{ route('meters.index', ['plant_id' => $plant, 'month' => max('2026-01', substr($date, 0, 7))]) }}" class="btn btn-sm btn-light text-nowrap">
                     <span aria-hidden="true">&larr;</span> Back to List
                 </a>
@@ -24,12 +24,12 @@
                     @csrf
                     <input type="hidden" name="plant_id" value="{{ $plant }}">
                     <input type="hidden" name="date" value="{{ $date }}">
-                    @foreach(['hour' => 'Hour meters', 'oltc' => 'OLTC counters'] as $type => $heading)
-                        @php($group = $meters->where('type', $type))
+                    @foreach(\App\Support\MachineChartGroups::LABELS + ['other' => 'Other machines'] as $groupKey => $heading)
+                        @php($group = $meters->filter(fn ($meter) => \App\Support\MachineChartGroups::forMachine($meter) === $groupKey))
                         @if($group->isNotEmpty())
                             <div class="mb-4">
                                 <h6 class="mb-1">{{ $heading }}</h6>
-                                <p class="small text-muted">{{ $type === 'oltc' ? 'Enter the displayed operation counter.' : 'Enter the displayed hour meter reading.' }}</p>
+                                <p class="small text-muted">Enter the reading shown on the machine's display.</p>
                                 <div class="row g-3">
                                     @foreach($group as $meter)
                                         <div class="col-12 col-sm-6 col-lg-4">
@@ -38,11 +38,11 @@
                                                 <div class="small text-muted mb-2">{{ $meter->control_no }}</div>
                                                 <div class="input-group">
                                                     <input class="form-control" id="reading-{{ $meter->id }}" type="number"
-                                                        inputmode="{{ $type === 'oltc' ? 'numeric' : 'decimal' }}" min="0" max="9999999999999"
-                                                        step="{{ $type === 'oltc' ? '1' : '0.01' }}"
+                                                        inputmode="{{ in_array($meter->type, ['kwh', 'mwh']) ? 'decimal' : 'numeric' }}" min="0" max="9999999999999"
+                                                        step="{{ in_array($meter->type, ['kwh', 'mwh']) ? '0.01' : '1' }}"
                                                         name="readings[{{ $meter->id }}]"
-                                                        value="{{ old('readings.'.$meter->id, $values[$meter->id] ?? '') }}">
-                                                    <span class="input-group-text">{{ $type === 'oltc' ? 'ops' : 'h' }}</span>
+                                                        value="{{ preg_replace('/\.0+$/', '', (string) old('readings.'.$meter->id, $values[$meter->id] ?? '')) }}">
+                                                    <span class="input-group-text">{{ \App\Support\MeterUnits::symbol($meter->type) }}</span>
                                                 </div>
                                             </div>
                                         </div>

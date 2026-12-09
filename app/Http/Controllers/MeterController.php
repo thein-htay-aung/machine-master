@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesPlantOptions;
+use App\Support\MachineChartGroups;
+use App\Support\MeterUnits;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class MeterController extends Controller
@@ -24,7 +27,7 @@ class MeterController extends Controller
     {
         return DB::table('machine_meters')->join('machines', 'machines.id', '=', 'machine_meters.machine_id')
             ->where('machines.plant_id', $plant)->orderBy('machines.name')->orderBy('machines.control_no')
-            ->select('machines.id', 'machines.name', 'machines.control_no', 'machine_meters.type', 'machine_meters.active')->get();
+            ->select('machines.id', 'machines.name', 'machines.control_no', 'machines.usage_group', 'machine_meters.type', 'machine_meters.active')->get();
     }
 
     private function month(Request $request): Carbon
@@ -40,7 +43,13 @@ class MeterController extends Controller
         $month = $start->format('Y-m');
         $end = $start->copy()->endOfMonth();
         $plants = $this->selectablePlants();
-        $meters = $this->meters($plant)->where('active', true);
+        $meters = $this->meters($plant)->where('active', true)
+            ->sortBy(function ($meter) {
+                $category = MachineChartGroups::forMachine($meter);
+
+                return ($category === 'other' ? 'zzzz' : $category).'|'
+                    .mb_strtolower($meter->name).'|'.mb_strtolower($meter->control_no);
+            })->values();
         $readings = DB::table('machine_meter_readings')->whereIn('machine_id', $meters->pluck('id'))
             ->where('date', '<=', $end->toDateString())->orderBy('date')->get()->groupBy('machine_id');
         $rows = [];
@@ -71,17 +80,31 @@ class MeterController extends Controller
     public function saveSetup(Request $request)
     {
         $plant = $this->plant($request);
-        $data = $request->validate(['types' => 'required|array', 'types.*' => 'nullable|in:hour,oltc']);
+        $data = $request->validate([
+            'types' => 'required|array',
+            'types.*' => ['nullable', Rule::in(array_keys(MeterUnits::LABELS))],
+            'categories' => 'array',
+            'categories.*' => ['nullable', Rule::in(array_keys(MachineChartGroups::LABELS))],
+        ]);
         $machineIds = DB::table('machines')->where('plant_id', $plant)->pluck('id')->all();
         foreach (array_keys($data['types']) as $id) abort_unless(in_array((int) $id, $machineIds, true), 422);
-        DB::transaction(function () use ($data) {
+        foreach (array_keys($data['categories'] ?? []) as $id) {
+            abort_unless(in_array((int) $id, $machineIds, true) && !empty($data['types'][$id]), 422);
+        }
+        foreach ($data['types'] as $id => $type) {
+            if ($type && empty($data['categories'][$id])) {
+                throw ValidationException::withMessages(["categories.$id" => 'Select a category for every active meter.']);
+            }
+        }
+        DB::transaction(function () use ($data, $plant) {
             foreach ($data['types'] as $id => $type) {
                 $existing = DB::table('machine_meters')->where('machine_id', $id)->first();
                 if ($type && $existing && $existing->type !== $type && DB::table('machine_meter_readings')->where('machine_id', $id)->exists()) {
-                    throw ValidationException::withMessages(['types' => 'A meter type cannot be changed after readings have been recorded.']);
+                    throw ValidationException::withMessages(['types' => 'A meter unit cannot be changed after readings have been recorded.']);
                 }
                 if ($type) {
                     DB::table('machine_meters')->updateOrInsert(['machine_id' => $id], ['type' => $type, 'active' => true]);
+                    DB::table('machines')->where('id', $id)->where('plant_id', $plant)->update(['usage_group' => $data['categories'][$id]]);
                 } elseif ($existing) {
                     DB::table('machine_meters')->where('machine_id', $id)->update(['active' => false]);
                 }
@@ -114,7 +137,7 @@ class MeterController extends Controller
             abort_unless($meters->has((int) $id), 422);
             if ($value === null || $value === '') continue;
             if ($meters[$id]->type === 'oltc' && floor((float) $value) != (float) $value) {
-                throw ValidationException::withMessages(["readings.$id" => 'OLTC readings must be whole numbers.']);
+                throw ValidationException::withMessages(["readings.$id" => 'Count readings must be whole numbers.']);
             }
             $before = DB::table('machine_meter_readings')->where('machine_id', $id)->where('date', '<', $data['date'])->orderByDesc('date')->value('reading');
             $after = DB::table('machine_meter_readings')->where('machine_id', $id)->where('date', '>', $data['date'])->orderBy('date')->value('reading');

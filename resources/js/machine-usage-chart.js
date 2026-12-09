@@ -28,13 +28,17 @@ document.querySelectorAll('.machine-usage-chart').forEach((canvas) => {
                 legend: { labels: { boxWidth: 16 } },
                 tooltip: {
                     callbacks: {
-                        label: context => `${context.dataset.label}: ${context.parsed.y.toFixed(2)} ${unit}`,
+                        label: context => `${context.dataset.label}: ${context.parsed.y.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit}`,
                     },
                 },
             },
             scales: {
                 x: { title: { display: true, text: 'Date' } },
-                y: { beginAtZero: true, title: { display: true, text: unit } },
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: unit },
+                    ticks: ['L', 'kWh', 'MWh'].includes(unit) ? {} : { precision: 0 },
+                },
             },
         },
     });

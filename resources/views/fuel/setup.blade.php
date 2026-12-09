@@ -3,7 +3,7 @@
     <div class="container px-2 px-md-3" style="max-width: 760px;">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="mt-2">Fuel setup — {{ \App\Models\Plant::find($plant)?->name }}</h5>
+                <h5 class="mt-2">Fuel setup - {{ \App\Models\Plant::find($plant)?->name }}</h5>
                 <a href="{{ route('fuel.index', ['plant_id' => $plant]) }}" class="btn btn-sm btn-light text-nowrap">
                     <span aria-hidden="true">&larr;</span> Back to List
                 </a>
@@ -31,7 +31,7 @@
                     </div>
 
                     <h6 class="mb-1">Fuel-consuming machines</h6>
-                    <p class="small text-muted">Select the generators and boiler to include in fuel records.</p>
+                    <p class="small text-muted">Select the machines to include in fuel records and choose their categories. Categories are shared with Meter setup.</p>
                     @if($machines->isNotEmpty())
                         <div class="mb-3">
                             <label class="form-label" for="fuel-machine-search">Find a machine</label>
@@ -39,15 +39,35 @@
                                 placeholder="Search by name or control number" autocomplete="off">
                         </div>
                         <div class="border rounded overflow-hidden" id="fuel-machine-list">
+                            @php
+                                $selectedMachines = session()->hasOldInput() ? old('machines', []) : $selected;
+                            @endphp
                             @foreach($machines as $machine)
+                                @php
+                                    $isSelected = in_array($machine->id, $selectedMachines);
+                                    $suggestedGroup = \App\Support\MachineChartGroups::forMachine($machine);
+                                    $category = old('categories.'.$machine->id, $machine->usage_group ?: ($suggestedGroup === 'other' ? '' : $suggestedGroup));
+                                @endphp
                                 <div class="fuel-machine p-3 border-bottom" data-search="{{ mb_strtolower($machine->name.' '.$machine->control_no) }}">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="machines[]" value="{{ $machine->id }}"
-                                            id="machine{{ $machine->id }}" @checked(in_array($machine->id, old('machines', $selected)))>
-                                        <label class="form-check-label" for="machine{{ $machine->id }}">
-                                            <span class="fw-semibold">{{ $machine->name }}</span>
-                                            <span class="small text-muted d-block">{{ $machine->control_no }}</span>
-                                        </label>
+                                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input fuel-machine-check" type="checkbox" name="machines[]" value="{{ $machine->id }}"
+                                                id="machine{{ $machine->id }}" @checked($isSelected)>
+                                            <label class="form-check-label" for="machine{{ $machine->id }}">
+                                                <span class="fw-semibold">{{ $machine->name }}</span>
+                                                <span class="small text-muted d-block">{{ $machine->control_no }}</span>
+                                            </label>
+                                        </div>
+                                        <div style="width: 100%; max-width: 220px;">
+                                            <select class="form-select fuel-machine-category" name="categories[{{ $machine->id }}]"
+                                                aria-label="Category for {{ $machine->name }} ({{ $machine->control_no }})"
+                                                @disabled(!$isSelected)>
+                                                <option value="">Select category</option>
+                                                @foreach(\App\Support\MachineChartGroups::LABELS as $key => $label)
+                                                    <option value="{{ $key }}" @selected($category === $key)>{{ $label }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach
@@ -81,6 +101,14 @@
             if (!search) {
                 return;
             }
+
+            machines.forEach(function (machine) {
+                const checkbox = machine.querySelector('.fuel-machine-check');
+                const category = machine.querySelector('.fuel-machine-category');
+                checkbox.addEventListener('change', function () {
+                    category.disabled = !checkbox.checked;
+                });
+            });
 
             search.addEventListener('input', function () {
                 const query = search.value.trim().toLocaleLowerCase();

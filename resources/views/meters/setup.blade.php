@@ -18,7 +18,7 @@
     <div class="container px-2 px-md-3" style="max-width: 760px;">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="mb-0">Meter setup — {{ \App\Models\Plant::find($plant)?->name }}</h5>
+                <h5 class="my-2">Meter setup - {{ \App\Models\Plant::find($plant)?->name }}</h5>
                 <a href="{{ route('meters.index', ['plant_id' => $plant]) }}" class="btn btn-sm btn-light text-nowrap">
                     <span aria-hidden="true">&larr;</span> Back to List
                 </a>
@@ -35,11 +35,8 @@
                     </div>
                 @endif
 
-                <p class="mb-2">Choose the type of meter for each machine you want to track.</p>
-                <p class="small text-muted mb-4">
-                    Use <strong>Hour meter</strong> for generators, boilers, and air compressors.
-                    Use <strong>OLTC counter</strong> for transformer operation counters.
-                </p>
+                <p class="mb-2">Choose a category and unit for each machine you want to track.</p>
+                <p class="small text-muted mb-4">Choose a unit to enable a machine, then select its category. Categories group the entry forms and graphs and are shared with Fuel setup.</p>
 
                 <form method="POST" action="{{ route('meters.setup.save') }}">
                     @csrf
@@ -70,6 +67,8 @@
                                 @php
                                     $current = $configured->get($machine->id);
                                     $type = old('types.'.$machine->id, $current?->active ? $current->type : '');
+                                    $suggestedGroup = \App\Support\MachineChartGroups::forMachine($machine);
+                                    $category = old('categories.'.$machine->id, $machine->usage_group ?: ($suggestedGroup === 'other' ? '' : $suggestedGroup));
                                 @endphp
                                 <div class="meter-machine p-3 border-bottom" data-search="{{ mb_strtolower($machine->name.' '.$machine->control_no) }}">
                                     <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-sm-between gap-2 gap-sm-3">
@@ -77,13 +76,25 @@
                                             <label class="form-label fw-semibold mb-0" for="meter-{{ $machine->id }}">{{ $machine->name }}</label>
                                             <div class="small text-muted">{{ $machine->control_no }}</div>
                                         </div>
-                                        <div style="width: 100%; max-width: 220px;">
-                                            <select class="form-select meter-type" id="meter-{{ $machine->id }}"
-                                                name="types[{{ $machine->id }}]" aria-label="Meter type for {{ $machine->name }} ({{ $machine->control_no }})">
-                                                <option value="" @selected(!$type)>Not used</option>
-                                                <option value="hour" @selected($type === 'hour')>Hour meter</option>
-                                                <option value="oltc" @selected($type === 'oltc')>OLTC counter</option>
-                                            </select>
+                                        <div class="d-flex flex-wrap gap-2" style="width: 100%; max-width: 360px;">
+                                            <div class="flex-fill" style="min-width: 140px;">
+                                                <select class="form-select meter-category" name="categories[{{ $machine->id }}]"
+                                                    aria-label="Category for {{ $machine->name }} ({{ $machine->control_no }})" @disabled(!$type)>
+                                                    <option value="">Select category</option>
+                                                    @foreach(\App\Support\MachineChartGroups::LABELS as $key => $label)
+                                                        <option value="{{ $key }}" @selected($category === $key)>{{ $label }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="flex-fill" style="min-width: 110px;">
+                                                <select class="form-select meter-type" id="meter-{{ $machine->id }}"
+                                                    name="types[{{ $machine->id }}]" aria-label="Unit for {{ $machine->name }} ({{ $machine->control_no }})">
+                                                    <option value="" @selected(!$type)>Not used</option>
+                                                    @foreach(\App\Support\MeterUnits::LABELS as $unitKey => $unitLabel)
+                                                        <option value="{{ $unitKey }}" @selected($type === $unitKey)>{{ $unitLabel }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -148,7 +159,12 @@
             search.addEventListener('input', updateList);
             selectedOnly.addEventListener('change', updateList);
             rows.forEach(function (row) {
-                row.querySelector('.meter-type').addEventListener('change', updateList);
+                const unit = row.querySelector('.meter-type');
+                const category = row.querySelector('.meter-category');
+                unit.addEventListener('change', function () {
+                    category.disabled = unit.value === '';
+                    updateList();
+                });
             });
             updateList();
         });

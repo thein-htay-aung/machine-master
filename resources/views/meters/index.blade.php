@@ -1,6 +1,9 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $formatMeter = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
+    @endphp
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white">
@@ -49,23 +52,18 @@
                     @php
                         $chartDates = collect(range(1, $start->daysInMonth))
                             ->map(fn ($day) => $start->copy()->day($day)->toDateString())->all();
-                        $chartGroups = [
-                            'generator' => ['title' => 'Generator running hours', 'unit' => 'Hours'],
-                            'compressor' => ['title' => 'Air compressor running hours', 'unit' => 'Hours'],
-                            'boiler' => ['title' => 'Boiler running hours', 'unit' => 'Hours'],
-                            'oltc' => ['title' => 'Daily OLTC operations', 'unit' => 'Operations'],
-                            'other' => ['title' => 'Other machine running hours', 'unit' => 'Hours'],
-                        ];
+                        $chartGroups = \App\Support\MachineChartGroups::LABELS + ['other' => 'Other machines'];
                     @endphp
-                    @foreach($chartGroups as $type => $group)
+                    @foreach($chartGroups as $groupKey => $groupLabel)
+                      @foreach(['hour' => 'Hours', 'oltc' => 'Counts', 'kwh' => 'kWh', 'mwh' => 'MWh'] as $type => $unit)
                         @php
-                            $chartMeters = $meters->filter(fn ($meter) => \App\Support\MachineChartGroups::forMachine($meter) === $type);
+                            $chartMeters = $meters->filter(fn ($meter) => \App\Support\MachineChartGroups::forMachine($meter) === $groupKey && $meter->type === $type);
                         @endphp
                         @if($chartMeters->isNotEmpty())
                             @php
                                 $meterChart = [
                                     'labels' => $chartDates,
-                                    'unit' => $group['unit'],
+                                    'unit' => $unit,
                                     'machines' => $chartMeters->map(function ($meter) use ($chartDates, $rows) {
                                         return [
                                             'name' => $meter->name.' ('.$meter->control_no.')',
@@ -82,13 +80,15 @@
                                 );
                             @endphp
                             @include('components.machine-usage-chart', [
-                                'title' => $group['title'],
+                                'title' => $groupLabel.' '.match ($type) { 'hour' => 'running hours', 'oltc' => 'counts', default => 'energy ('.$unit.')' },
                                 'description' => 'Daily differences require readings on consecutive days. Gaps indicate missing readings. Select a machine in the legend to hide or show it.',
                                 'chartData' => $meterChart,
                                 'hasValues' => $hasMeterValues,
                             ])
                         @endif
+                      @endforeach
                     @endforeach
+                    <p class="small text-muted mb-2">O: Operating hours &nbsp; C: Counts &nbsp; E: Energy &nbsp; R: Reading</p>
                     <div class="d-md-none fuel-mobile-records">
                         @foreach($chartDates as $key)
                             <div class="card mb-2">
@@ -118,8 +118,8 @@
                                                     <small class="text-muted d-block">{{ $meter->control_no }}</small>
                                                 </div>
                                                 <div class="text-end text-nowrap">
-                                                    <div>Reading: {{ $entry ? number_format((float) $entry['reading'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</div>
-                                                    <div>{{ $meter->type === 'oltc' ? 'Operations' : 'Hours' }}: {{ $entry && $entry['difference'] !== null ? number_format($entry['difference'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</div>
+                                                    <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}{{ in_array($meter->type, ['kwh', 'mwh']) ? ' '.\App\Support\MeterUnits::symbol($meter->type) : '' }}</div>
+                                                    <small class="text-muted d-block">R: {{ $entry ? $formatMeter($entry['reading']) : '-' }}</small>
                                                 </div>
                                             </div>
                                         @endforeach
@@ -132,21 +132,15 @@
                         <table class="table table-sm table-bordered table-hover align-middle text-end">
                             <thead class="table-success">
                                 <tr>
-                                    <th rowspan="2" class="text-start fw-normal">Date</th>
+                                    <th class="text-start fw-normal">Date</th>
                                     @foreach($meters as $meter)
-                                        <th colspan="2" class="text-center fw-normal machine-divider {{ $loop->last ? 'machine-divider-end' : '' }}">
-                                            {{ $meter->name }} ({{ $meter->control_no }})
+                                        <th class="text-center fw-normal machine-divider {{ $loop->last ? 'machine-divider-end' : '' }}">
+                                            {{ $meter->name }}
                                         </th>
                                     @endforeach
                                     @if(auth()->user()->canEditRecords())
-                                        <th rowspan="2" class="fw-normal text-center">Action</th>
+                                        <th class="fw-normal text-center">Action</th>
                                     @endif
-                                </tr>
-                                <tr>
-                                    @foreach($meters as $meter)
-                                        <th class="fw-normal machine-divider">Reading</th>
-                                        <th class="fw-normal {{ $loop->last ? 'machine-divider-end' : '' }}">{{ $meter->type === 'oltc' ? 'Operations' : 'Hours' }}</th>
-                                    @endforeach
                                 </tr>
                             </thead>
                             <tbody>
@@ -156,9 +150,9 @@
                                         <td class="text-start text-nowrap">{{ $key }}</td>
                                         @foreach($meters as $meter)
                                             @php($entry = $rows[$key][$meter->id] ?? null)
-                                            <td class="machine-divider">{{ $entry ? number_format((float) $entry['reading'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</td>
-                                            <td class="{{ $loop->last ? 'machine-divider-end' : '' }}">
-                                                {{ $entry && $entry['difference'] !== null ? number_format($entry['difference'], $meter->type === 'oltc' ? 0 : 2) : '—' }}
+                                            <td class="machine-divider {{ $loop->last ? 'machine-divider-end' : '' }} text-nowrap">
+                                                <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}{{ in_array($meter->type, ['kwh', 'mwh']) ? ' '.\App\Support\MeterUnits::symbol($meter->type) : '' }}</div>
+                                                <small class="text-muted d-block">R: {{ $entry ? $formatMeter($entry['reading']) : '-' }}</small>
                                             </td>
                                         @endforeach
                                         @if(auth()->user()->canEditRecords())

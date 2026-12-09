@@ -3,7 +3,7 @@
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="my-2">Daily fuel record — {{ \App\Models\Plant::find($plant)?->name }} — {{ $date }}</h5>
+                <h5 class="my-2">Daily fuel record - {{ \App\Models\Plant::find($plant)?->name }} - {{ $date }}</h5>
                 <a href="{{ route('fuel.index', ['plant_id' => $plant, 'month' => substr($date, 0, 7)]) }}" class="btn btn-sm btn-light text-nowrap">
                     <span aria-hidden="true">&larr;</span> Back to List
                 </a>
@@ -35,20 +35,28 @@
                         <h6 class="mb-1">Machine usage</h6>
                         <p class="small text-muted">Enter the fuel used by each machine in litres. Leave unknown values blank; enter 0 for confirmed zero usage.</p>
                         @if($machines->isNotEmpty())
-                            <div class="row g-3">
-                                @foreach($machines as $machine)
-                                    <div class="col-12 col-sm-6 col-lg-4">
-                                        <div class="border rounded p-3 h-100">
-                                            <label class="form-label fw-semibold mb-0" for="usage-{{ $machine->id }}">{{ $machine->name }}</label>
-                                            <div class="small text-muted mb-2">{{ $machine->control_no }}</div>
-                                            <div class="input-group">
-                                                <input id="usage-{{ $machine->id }}" class="form-control" type="number" inputmode="decimal" name="usage[{{ $machine->id }}]" min="0" step="0.01" value="{{ old('usage.'.$machine->id, $values[$machine->id] ?? '') }}">
-                                                <span class="input-group-text">L</span>
+                            @foreach(\App\Support\MachineChartGroups::LABELS + ['other' => 'Other machines'] as $groupKey => $groupLabel)
+                                @php
+                                    $groupMachines = $machines->filter(fn ($machine) => \App\Support\MachineChartGroups::forMachine($machine) === $groupKey);
+                                @endphp
+                                @if($groupMachines->isNotEmpty())
+                                    <h6 class="mt-3">{{ $groupLabel }}</h6>
+                                    <div class="row g-3">
+                                        @foreach($groupMachines as $machine)
+                                            <div class="col-12 col-sm-6 col-lg-4">
+                                                <div class="border rounded p-3 h-100">
+                                                    <label class="form-label fw-semibold mb-0" for="usage-{{ $machine->id }}">{{ $machine->name }}</label>
+                                                    <div class="small text-muted mb-2">{{ $machine->control_no }}</div>
+                                                    <div class="input-group">
+                                                        <input id="usage-{{ $machine->id }}" class="form-control" type="number" inputmode="decimal" name="usage[{{ $machine->id }}]" min="0" step="0.01" value="{{ old('usage.'.$machine->id, $values[$machine->id] ?? '') }}">
+                                                        <span class="input-group-text">L</span>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
+                                        @endforeach
                                     </div>
-                                @endforeach
-                            </div>
+                                @endif
+                            @endforeach
                         @else
                             <div class="alert alert-info">No fuel machines have been selected for this plant.</div>
                         @endif
