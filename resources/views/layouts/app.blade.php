@@ -160,6 +160,11 @@
             overflow: auto;
         }
 
+        .record-table-scroll table,
+        .record-table-text {
+            font-size: 0.875rem;
+        }
+
         .record-table-scroll thead {
             position: sticky;
             top: 0;
@@ -168,8 +173,9 @@
 
         @media (max-width: 767.98px) {
             .record-table-scroll table,
+            .record-table-text,
             .fuel-mobile-records {
-                font-size: 0.875rem;
+                font-size: 0.8125rem;
             }
         }
 

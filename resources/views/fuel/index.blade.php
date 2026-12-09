@@ -1,6 +1,8 @@
 @extends('layouts.app')
 @section('content')
-    @php($fmt = fn ($cents) => number_format($cents / 100, 2))
+    @php
+        $fmt = fn ($cents) => number_format($cents / 100, 2);
+    @endphp
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white">
@@ -66,6 +68,26 @@
                         Closing balance: {{ $balance === null ? 'Not set' : $fmt($balance).' L' }}
                     </strong>
                 </div>
+                @if($machines->isNotEmpty())
+                    @php
+                        $fuelChart = [
+                            'labels' => collect($rows)->pluck('date')->all(),
+                            'unit' => 'L',
+                            'machines' => $machines->map(fn ($machine) => [
+                                'name' => $machine->name.' ('.$machine->control_no.')',
+                                'values' => collect($rows)->map(fn ($row) => array_key_exists($machine->id, $row['machines'])
+                                    ? $row['machines'][$machine->id] / 100 : null)->all(),
+                            ])->values()->all(),
+                        ];
+                        $hasFuelValues = collect($rows)->contains(fn ($row) => count($row['machines']) > 0);
+                    @endphp
+                    @include('components.machine-usage-chart', [
+                        'title' => 'Daily fuel usage',
+                        'description' => 'Litres used by each machine. Gaps indicate missing quantities. Select a machine in the legend to hide or show it.',
+                        'chartData' => $fuelChart,
+                        'hasValues' => $hasFuelValues,
+                    ])
+                @endif
                 <div class="d-md-none fuel-mobile-records">
                     @foreach($rows as $row)
                         <div class="card mb-2">
@@ -120,7 +142,7 @@
                 </div>
                 <div class="table-responsive record-table-scroll d-none d-md-block" tabindex="0" role="region" aria-label="Monthly fuel records">
                     <table class="table table-sm table-bordered table-hover align-middle text-end">
-                        <thead class="table-success" style="font-size: 0.875rem;">
+                        <thead class="table-success">
                             <tr>
                                 <th rowspan="2" class="text-start fw-normal">Date</th>
                                 <th rowspan="2" class="fw-normal">In</th>
@@ -239,3 +261,9 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    @if($machines->isNotEmpty())
+        @vite('resources/js/machine-usage-chart.js')
+    @endif
+@endpush

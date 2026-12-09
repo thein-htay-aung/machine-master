@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="container-fluid px-2 px-md-3">
+    <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
                 <h5 class="my-2">Monthly machine fuel report</h5>
@@ -80,8 +80,8 @@
                     </p>
 
                     <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-hover align-middle text-end mb-0">
-                            <thead class="table-success" style="font-size: 0.875rem;">
+                        <table class="table table-sm table-bordered table-hover align-middle text-end mb-0 record-table-text">
+                            <thead class="table-success">
                                 <tr>
                                     <th scope="col" rowspan="2" class="fw-normal text-start align-middle">Date</th>
                                     @foreach($machines as $machine)

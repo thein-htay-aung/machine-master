@@ -46,9 +46,88 @@
                 @if($meters->isEmpty())
                     <div class="alert alert-info">No meters are configured for this plant.</div>
                 @else
-                    <div class="table-responsive record-table-scroll" tabindex="0" role="region" aria-label="Monthly meter readings">
+                    @php
+                        $chartDates = collect(range(1, $start->daysInMonth))
+                            ->map(fn ($day) => $start->copy()->day($day)->toDateString())->all();
+                        $chartGroups = [
+                            'hour' => ['title' => 'Daily running hours', 'unit' => 'Hours'],
+                            'oltc' => ['title' => 'Daily OLTC operations', 'unit' => 'Operations'],
+                        ];
+                    @endphp
+                    @foreach($chartGroups as $type => $group)
+                        @php
+                            $chartMeters = $meters->where('type', $type);
+                        @endphp
+                        @if($chartMeters->isNotEmpty())
+                            @php
+                                $meterChart = [
+                                    'labels' => $chartDates,
+                                    'unit' => $group['unit'],
+                                    'machines' => $chartMeters->map(function ($meter) use ($chartDates, $rows) {
+                                        return [
+                                            'name' => $meter->name.' ('.$meter->control_no.')',
+                                            'values' => collect($chartDates)->map(function ($date) use ($meter, $rows) {
+                                                $entry = $rows[$date][$meter->id] ?? null;
+                                                $previousDay = \Carbon\Carbon::parse($date)->subDay()->toDateString();
+                                                return $entry && $entry['previous_date'] === $previousDay ? $entry['difference'] : null;
+                                            })->all(),
+                                        ];
+                                    })->values()->all(),
+                                ];
+                                $hasMeterValues = collect($meterChart['machines'])->contains(
+                                    fn ($machine) => collect($machine['values'])->contains(fn ($value) => $value !== null)
+                                );
+                            @endphp
+                            @include('components.machine-usage-chart', [
+                                'title' => $group['title'],
+                                'description' => 'Daily differences require readings on consecutive days. Gaps indicate missing readings. Select a machine in the legend to hide or show it.',
+                                'chartData' => $meterChart,
+                                'hasValues' => $hasMeterValues,
+                            ])
+                        @endif
+                    @endforeach
+                    <div class="d-md-none fuel-mobile-records">
+                        @foreach($chartDates as $key)
+                            <div class="card mb-2">
+                                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                    <div>
+                                        <strong>{{ $key }}</strong>
+                                        @unless(isset($rows[$key]))
+                                            <small class="text-muted d-block">No readings recorded</small>
+                                        @endunless
+                                    </div>
+                                    @if(auth()->user()->canEditRecords())
+                                        <a class="btn btn-sm p-0 border-0 bg-transparent {{ isset($rows[$key]) ? 'text-warning' : 'text-primary' }}"
+                                            href="{{ route('meters.edit', ['plant_id' => $plant, 'date' => $key]) }}"
+                                            title="{{ isset($rows[$key]) ? 'Edit' : 'Add' }}"
+                                            aria-label="{{ isset($rows[$key]) ? 'Edit' : 'Add' }} meter readings for {{ $key }}">
+                                            <i class="bi {{ isset($rows[$key]) ? 'bi-pencil-square' : 'bi-plus-square' }} fs-5" aria-hidden="true"></i>
+                                        </a>
+                                    @endif
+                                </div>
+                                @if(isset($rows[$key]))
+                                    <div class="card-body py-2">
+                                        @foreach($meters as $meter)
+                                            @php($entry = $rows[$key][$meter->id] ?? null)
+                                            <div class="d-flex justify-content-between gap-2 py-1 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                                <div>
+                                                    <span>{{ $meter->name }}</span>
+                                                    <small class="text-muted d-block">{{ $meter->control_no }}</small>
+                                                </div>
+                                                <div class="text-end text-nowrap">
+                                                    <div>Reading: {{ $entry ? number_format((float) $entry['reading'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</div>
+                                                    <div>{{ $meter->type === 'oltc' ? 'Operations' : 'Hours' }}: {{ $entry && $entry['difference'] !== null ? number_format($entry['difference'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="table-responsive record-table-scroll d-none d-md-block" tabindex="0" role="region" aria-label="Monthly meter readings">
                         <table class="table table-sm table-bordered table-hover align-middle text-end">
-                            <thead class="table-success" style="font-size: 0.875rem;">
+                            <thead class="table-success">
                                 <tr>
                                     <th rowspan="2" class="text-start fw-normal">Date</th>
                                     @foreach($meters as $meter)
@@ -96,3 +175,9 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    @if($meters->isNotEmpty())
+        @vite('resources/js/machine-usage-chart.js')
+    @endif
+@endpush
