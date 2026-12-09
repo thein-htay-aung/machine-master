@@ -4,7 +4,7 @@
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="mb-0">Meter readings — {{ \App\Models\Plant::find($plant)?->name }} — {{ $date }}</h5>
+                <h5 class="my-2">Meter readings — {{ \App\Models\Plant::find($plant)?->name }} — {{ $date }}</h5>
                 <a href="{{ route('meters.index', ['plant_id' => $plant, 'month' => max('2026-01', substr($date, 0, 7))]) }}" class="btn btn-sm btn-light text-nowrap">
                     <span aria-hidden="true">&larr;</span> Back to List
                 </a>
