@@ -160,6 +160,10 @@
             overflow: auto;
         }
 
+        .meter-table-frame {
+            border: 1px solid #000000;
+        }
+
         .record-table-scroll table,
         .record-table-text {
             font-size: 0.875rem;
@@ -169,6 +173,18 @@
             position: sticky;
             top: 0;
             z-index: 2;
+        }
+
+        .record-table-scroll .machine-divider {
+            box-shadow: inset 1px 0 0 #000000, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
+        }
+
+        .record-table-scroll .machine-divider-end {
+            box-shadow: inset -1px 0 0 #000000, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
+        }
+
+        .record-table-scroll .machine-divider.machine-divider-end {
+            box-shadow: inset 1px 0 0 #000000, inset -1px 0 0 #000000, inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
         }
 
         @media (max-width: 767.98px) {

@@ -50,13 +50,16 @@
                         $chartDates = collect(range(1, $start->daysInMonth))
                             ->map(fn ($day) => $start->copy()->day($day)->toDateString())->all();
                         $chartGroups = [
-                            'hour' => ['title' => 'Daily running hours', 'unit' => 'Hours'],
+                            'generator' => ['title' => 'Generator running hours', 'unit' => 'Hours'],
+                            'compressor' => ['title' => 'Air compressor running hours', 'unit' => 'Hours'],
+                            'boiler' => ['title' => 'Boiler running hours', 'unit' => 'Hours'],
                             'oltc' => ['title' => 'Daily OLTC operations', 'unit' => 'Operations'],
+                            'other' => ['title' => 'Other machine running hours', 'unit' => 'Hours'],
                         ];
                     @endphp
                     @foreach($chartGroups as $type => $group)
                         @php
-                            $chartMeters = $meters->where('type', $type);
+                            $chartMeters = $meters->filter(fn ($meter) => \App\Support\MachineChartGroups::forMachine($meter) === $type);
                         @endphp
                         @if($chartMeters->isNotEmpty())
                             @php
@@ -125,13 +128,13 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="table-responsive record-table-scroll d-none d-md-block" tabindex="0" role="region" aria-label="Monthly meter readings">
+                    <div class="table-responsive record-table-scroll meter-table-frame d-none d-md-block" tabindex="0" role="region" aria-label="Monthly meter readings">
                         <table class="table table-sm table-bordered table-hover align-middle text-end">
                             <thead class="table-success">
                                 <tr>
                                     <th rowspan="2" class="text-start fw-normal">Date</th>
                                     @foreach($meters as $meter)
-                                        <th colspan="2" class="text-center fw-normal">
+                                        <th colspan="2" class="text-center fw-normal machine-divider {{ $loop->last ? 'machine-divider-end' : '' }}">
                                             {{ $meter->name }} ({{ $meter->control_no }})
                                         </th>
                                     @endforeach
@@ -141,8 +144,8 @@
                                 </tr>
                                 <tr>
                                     @foreach($meters as $meter)
-                                        <th class="fw-normal">Reading</th>
-                                        <th class="fw-normal">{{ $meter->type === 'oltc' ? 'Operations' : 'Hours' }}</th>
+                                        <th class="fw-normal machine-divider">Reading</th>
+                                        <th class="fw-normal {{ $loop->last ? 'machine-divider-end' : '' }}">{{ $meter->type === 'oltc' ? 'Operations' : 'Hours' }}</th>
                                     @endforeach
                                 </tr>
                             </thead>
@@ -153,8 +156,8 @@
                                         <td class="text-start text-nowrap">{{ $key }}</td>
                                         @foreach($meters as $meter)
                                             @php($entry = $rows[$key][$meter->id] ?? null)
-                                            <td>{{ $entry ? number_format((float) $entry['reading'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</td>
-                                            <td>
+                                            <td class="machine-divider">{{ $entry ? number_format((float) $entry['reading'], $meter->type === 'oltc' ? 0 : 2) : '—' }}</td>
+                                            <td class="{{ $loop->last ? 'machine-divider-end' : '' }}">
                                                 {{ $entry && $entry['difference'] !== null ? number_format($entry['difference'], $meter->type === 'oltc' ? 0 : 2) : '—' }}
                                             </td>
                                         @endforeach

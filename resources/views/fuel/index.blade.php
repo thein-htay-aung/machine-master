@@ -70,23 +70,40 @@
                 </div>
                 @if($machines->isNotEmpty())
                     @php
-                        $fuelChart = [
-                            'labels' => collect($rows)->pluck('date')->all(),
-                            'unit' => 'L',
-                            'machines' => $machines->map(fn ($machine) => [
-                                'name' => $machine->name.' ('.$machine->control_no.')',
-                                'values' => collect($rows)->map(fn ($row) => array_key_exists($machine->id, $row['machines'])
-                                    ? $row['machines'][$machine->id] / 100 : null)->all(),
-                            ])->values()->all(),
+                        $fuelGroups = [
+                            'generator' => 'Generator fuel usage',
+                            'compressor' => 'Air compressor fuel usage',
+                            'boiler' => 'Boiler fuel usage',
+                            'other' => 'Other machine fuel usage',
                         ];
-                        $hasFuelValues = collect($rows)->contains(fn ($row) => count($row['machines']) > 0);
                     @endphp
-                    @include('components.machine-usage-chart', [
-                        'title' => 'Daily fuel usage',
-                        'description' => 'Litres used by each machine. Gaps indicate missing quantities. Select a machine in the legend to hide or show it.',
-                        'chartData' => $fuelChart,
-                        'hasValues' => $hasFuelValues,
-                    ])
+                    @foreach($fuelGroups as $type => $title)
+                        @php
+                            $groupMachines = $machines->filter(fn ($machine) => \App\Support\MachineChartGroups::forMachine($machine) === $type);
+                        @endphp
+                        @if($groupMachines->isNotEmpty())
+                            @php
+                                $fuelChart = [
+                                    'labels' => collect($rows)->pluck('date')->all(),
+                                    'unit' => 'L',
+                                    'machines' => $groupMachines->map(fn ($machine) => [
+                                        'name' => $machine->name.' ('.$machine->control_no.')',
+                                        'values' => collect($rows)->map(fn ($row) => array_key_exists($machine->id, $row['machines'])
+                                            ? $row['machines'][$machine->id] / 100 : null)->all(),
+                                    ])->values()->all(),
+                                ];
+                                $hasFuelValues = collect($fuelChart['machines'])->contains(
+                                    fn ($machine) => collect($machine['values'])->contains(fn ($value) => $value !== null)
+                                );
+                            @endphp
+                            @include('components.machine-usage-chart', [
+                                'title' => $title,
+                                'description' => 'Litres used by each machine. Gaps indicate missing quantities. Select a machine in the legend to hide or show it.',
+                                'chartData' => $fuelChart,
+                                'hasValues' => $hasFuelValues,
+                            ])
+                        @endif
+                    @endforeach
                 @endif
                 <div class="d-md-none fuel-mobile-records">
                     @foreach($rows as $row)
