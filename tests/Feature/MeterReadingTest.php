@@ -13,6 +13,45 @@ class MeterReadingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_saving_a_meter_form_only_updates_timestamps_for_changed_readings(): void
+    {
+        $role = Role::create(['name' => 'editor', 'description' => 'Editor']);
+        $plant = Plant::create(['name' => 'WTY']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        $first = Machine::factory()->create(['plant_id' => $plant->id]);
+        $second = Machine::factory()->create(['plant_id' => $plant->id]);
+        $this->actingAs($user)->post(route('meters.setup.save'), [
+            'plant_id' => $plant->id,
+            'types' => [$first->id => 'hour', $second->id => 'hour'],
+            'categories' => [$first->id => 'generator', $second->id => 'generator'],
+        ])->assertSessionHasNoErrors();
+
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-10 09:00:00'));
+        $this->post(route('meters.save'), ['plant_id' => $plant->id, 'date' => '2026-12-09', 'readings' => [$first->id => '10', $second->id => '20']])->assertSessionHasNoErrors();
+        $saved = \Illuminate\Support\Facades\DB::table('machine_meter_readings')->where('machine_id', $first->id)->value('updated_at');
+
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-10 10:00:00'));
+        $this->post(route('meters.save'), ['plant_id' => $plant->id, 'date' => '2026-12-09', 'readings' => [$first->id => '10.00', $second->id => '21']])->assertSessionHasNoErrors();
+        $this->assertSame($saved, \Illuminate\Support\Facades\DB::table('machine_meter_readings')->where('machine_id', $first->id)->value('updated_at'));
+        $this->assertNotSame($saved, \Illuminate\Support\Facades\DB::table('machine_meter_readings')->where('machine_id', $second->id)->value('updated_at'));
+        $this->get(route('meters.edit', ['plant_id' => $plant->id, 'date' => '2026-12-09']))->assertOk()->assertSee('Last saved: 10 Dec 2026, 09:00')->assertSee('Last saved: 10 Dec 2026, 10:00')->assertSee('by '.$user->name);
+    }
+
+    public function test_energy_unit_is_in_the_table_header_not_each_value(): void
+    {
+        $role = Role::create(['name' => 'viewer', 'description' => 'Viewer']);
+        $plant = Plant::create(['name' => 'WTY']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        $machine = Machine::factory()->create(['plant_id' => $plant->id, 'name' => 'Energy Meter', 'usage_group' => 'electrical']);
+        \Illuminate\Support\Facades\DB::table('machine_meters')->insert(['machine_id' => $machine->id, 'type' => 'mwh', 'active' => true]);
+        foreach (['2026-01-01' => 100, '2026-01-02' => 104] as $date => $reading) {
+            \Illuminate\Support\Facades\DB::table('machine_meter_readings')->insert(['machine_id' => $machine->id, 'date' => $date, 'reading' => $reading]);
+        }
+        $response = $this->actingAs($user)->get(route('meters.index', ['plant_id' => $plant->id, 'month' => '2026-01']))
+            ->assertOk()->assertSee('Energy Meter (MWh)')->assertSee('E: 4')->assertDontSee('E: 4 MWh');
+        $this->assertSame(400, $response->viewData('totals')[$machine->id]);
+    }
+
     public function test_fuel_report_uses_latest_earlier_reading_across_months(): void
     {
         $role = Role::create(['name' => 'editor', 'description' => 'Editor']);

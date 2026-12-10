@@ -121,7 +121,9 @@ class FuelController extends Controller
         $plant = $this->plant($request);
         $data = $request->validate(['date' => 'required|date_format:Y-m-d|after_or_equal:2026-01-01']);
         $date = $data['date'];
-        $day = DB::table('fuel_days')->where('plant_id', $plant)->where('date', $date)->first();
+        $day = DB::table('fuel_days')->leftJoin('users', 'users.id', '=', 'fuel_days.updated_by')
+            ->where('fuel_days.plant_id', $plant)->where('fuel_days.date', $date)
+            ->select('fuel_days.*', 'users.name as updated_by_name')->first();
         $machineUsages = $day ? DB::table('fuel_machine_usages')->where('fuel_day_id', $day->id)->get()->keyBy('machine_id') : collect();
         $values = $machineUsages->map(fn ($usage) => $usage->quantity)->all();
         $hours = $machineUsages->map(fn ($usage) => $usage->running_hours)->all();

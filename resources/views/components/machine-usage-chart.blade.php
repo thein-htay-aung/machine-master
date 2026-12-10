@@ -1,7 +1,6 @@
 <div class="card border mb-4">
     <div class="card-body">
         <h6 class="mb-1">{{ $title }}</h6>
-        <p class="small text-muted mb-3">{{ $description }}</p>
         @unless($hasValues)
             <p class="small text-muted mb-3">No recorded values are available for this month.</p>
         @endunless

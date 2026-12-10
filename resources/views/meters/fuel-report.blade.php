@@ -64,7 +64,6 @@
                     <div class="card border mb-4">
                         <div class="card-body">
                             <h6 class="mb-1">Daily fuel rate</h6>
-                            <p class="small text-muted mb-3">Fuel used per running hour (L/h). Gaps indicate missing or unavailable daily rates.</p>
                             @unless($hasDailyRates)
                                 <p class="text-muted small mb-3">No daily rates are available for this month.</p>
                             @endunless
@@ -73,12 +72,6 @@
                             </div>
                         </div>
                     </div>
-                    <p class="small text-muted">
-                        Totals add the hours and fuel shown for the selected month; the total rate is fuel divided by hours.
-                        Missing records make totals incomplete, and a meter difference can include time from an earlier month.
-                        Daily rates require readings on consecutive days and positive running hours.
-                    </p>
-
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered table-hover align-middle text-end mb-0 record-table-text">
                             <thead class="table-success">

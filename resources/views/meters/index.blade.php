@@ -81,7 +81,6 @@
                             @endphp
                             @include('components.machine-usage-chart', [
                                 'title' => $groupLabel.' '.match ($type) { 'hour' => 'running hours', 'oltc' => 'counts', default => 'energy ('.$unit.')' },
-                                'description' => 'Daily differences require readings on consecutive days. Gaps indicate missing readings. Select a machine in the legend to hide or show it.',
                                 'chartData' => $meterChart,
                                 'hasValues' => $hasMeterValues,
                             ])
@@ -90,6 +89,17 @@
                     @endforeach
                     <p class="small text-muted mb-2">O: Operating hours &nbsp; C: Counts &nbsp; E: Energy &nbsp; R: Reading</p>
                     <div class="d-md-none fuel-mobile-records">
+                        <div class="card mb-2">
+                            <div class="card-header py-2"><strong>Total</strong></div>
+                            <div class="card-body py-2">
+                                @foreach($meters as $meter)
+                                    <div class="d-flex justify-content-between gap-2 py-1 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                        <span>{{ $meter->name }}@if(in_array($meter->type, ['kwh', 'mwh'])) ({{ \App\Support\MeterUnits::symbol($meter->type) }})@endif</span>
+                                        <span>{{ isset($totals[$meter->id]) ? $formatMeter($totals[$meter->id] / 100) : '-' }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                         @foreach($chartDates as $key)
                             <div class="card mb-2">
                                 <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -114,11 +124,11 @@
                                             @php($entry = $rows[$key][$meter->id] ?? null)
                                             <div class="d-flex justify-content-between gap-2 py-1 {{ !$loop->last ? 'border-bottom' : '' }}">
                                                 <div>
-                                                    <span>{{ $meter->name }}</span>
+                                                    <span>{{ $meter->name }}@if(in_array($meter->type, ['kwh', 'mwh'])) ({{ \App\Support\MeterUnits::symbol($meter->type) }})@endif</span>
                                                     <small class="text-muted d-block">{{ $meter->control_no }}</small>
                                                 </div>
                                                 <div class="text-end text-nowrap">
-                                                    <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}{{ in_array($meter->type, ['kwh', 'mwh']) ? ' '.\App\Support\MeterUnits::symbol($meter->type) : '' }}</div>
+                                                    <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}</div>
                                                     <small class="text-muted d-block">R: {{ $entry ? $formatMeter($entry['reading']) : '-' }}</small>
                                                 </div>
                                             </div>
@@ -135,7 +145,7 @@
                                     <th class="text-start fw-normal">Date</th>
                                     @foreach($meters as $meter)
                                         <th class="text-center fw-normal machine-divider {{ $loop->last ? 'machine-divider-end' : '' }}">
-                                            {{ $meter->name }}
+                                            {{ $meter->name }}@if(in_array($meter->type, ['kwh', 'mwh'])) ({{ \App\Support\MeterUnits::symbol($meter->type) }})@endif
                                         </th>
                                     @endforeach
                                     @if(auth()->user()->canEditRecords())
@@ -151,7 +161,7 @@
                                         @foreach($meters as $meter)
                                             @php($entry = $rows[$key][$meter->id] ?? null)
                                             <td class="machine-divider {{ $loop->last ? 'machine-divider-end' : '' }} text-nowrap">
-                                                <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}{{ in_array($meter->type, ['kwh', 'mwh']) ? ' '.\App\Support\MeterUnits::symbol($meter->type) : '' }}</div>
+                                                <div>{{ $meter->type === 'hour' ? 'O' : ($meter->type === 'oltc' ? 'C' : 'E') }}: {{ $entry && $entry['difference'] !== null ? $formatMeter($entry['difference']) : '-' }}</div>
                                                 <small class="text-muted d-block">R: {{ $entry ? $formatMeter($entry['reading']) : '-' }}</small>
                                             </td>
                                         @endforeach
@@ -165,6 +175,17 @@
                                     </tr>
                                 @endfor
                             </tbody>
+                            <tfoot class="table-success">
+                                <tr>
+                                    <th class="text-start">Total</th>
+                                    @foreach($meters as $meter)
+                                        <td class="machine-divider {{ $loop->last ? 'machine-divider-end' : '' }} text-nowrap fw-bold">{{ isset($totals[$meter->id]) ? $formatMeter($totals[$meter->id] / 100) : '-' }}</td>
+                                    @endforeach
+                                    @if(auth()->user()->canEditRecords())
+                                        <td></td>
+                                    @endif
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 @endif

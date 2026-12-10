@@ -9,6 +9,9 @@
                 </a>
             </div>
             <div class="card-body p-3 p-md-4">
+                @if($day?->updated_at)
+                    <p class="small text-muted">Last saved: {{ \Carbon\Carbon::parse($day->updated_at)->format('d M Y, H:i') }} by {{ $day->updated_by_name ?? 'User unavailable' }}</p>
+                @endif
                 @if($errors->any())
                     <div class="alert alert-danger">
                         <ul class="mb-0">

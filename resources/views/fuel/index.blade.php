@@ -93,7 +93,6 @@
                             @endphp
                             @include('components.machine-usage-chart', [
                                 'title' => $title.' fuel usage',
-                                'description' => 'Litres used by each machine. Gaps indicate missing quantities. Select a machine in the legend to hide or show it.',
                                 'chartData' => $fuelChart,
                                 'hasValues' => $hasFuelValues,
                             ])

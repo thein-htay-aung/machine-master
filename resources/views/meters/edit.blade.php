@@ -44,6 +44,9 @@
                                                         value="{{ preg_replace('/\.0+$/', '', (string) old('readings.'.$meter->id, $values[$meter->id] ?? '')) }}">
                                                     <span class="input-group-text">{{ \App\Support\MeterUnits::symbol($meter->type) }}</span>
                                                 </div>
+                                                @if($savedReadings->get($meter->id)?->updated_at)
+                                                    <div class="small text-muted mt-2">Last saved: {{ \Carbon\Carbon::parse($savedReadings->get($meter->id)->updated_at)->format('d M Y, H:i') }} by {{ $savedReadings->get($meter->id)->updated_by_name ?? 'User unavailable' }}</div>
+                                                @endif
                                             </div>
                                         </div>
                                     @endforeach

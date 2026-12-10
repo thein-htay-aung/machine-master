@@ -66,7 +66,15 @@ class MeterController extends Controller
                 $previous = $reading;
             }
         }
-        return view('meters.index', compact('plant', 'plants', 'month', 'start', 'end', 'meters', 'rows'));
+        $totals = [];
+        foreach ($rows as $dayRows) {
+            foreach ($dayRows as $machineId => $entry) {
+                if ($entry['difference'] !== null) {
+                    $totals[$machineId] = ($totals[$machineId] ?? 0) + (int) round($entry['difference'] * 100);
+                }
+            }
+        }
+        return view('meters.index', compact('plant', 'plants', 'month', 'start', 'end', 'meters', 'rows', 'totals'));
     }
 
     public function setup(Request $request)
@@ -118,10 +126,15 @@ class MeterController extends Controller
         $plant = $this->plant($request);
         $data = $request->validate(['date' => 'required|date_format:Y-m-d|after_or_equal:2025-12-31']);
         $date = $data['date'];
-        $values = DB::table('machine_meter_readings')->whereIn('machine_id', $this->meters($plant)->pluck('id'))
-            ->where('date', $date)->pluck('reading', 'machine_id')->all();
+        $savedReadings = DB::table('machine_meter_readings')
+            ->leftJoin('users', 'users.id', '=', 'machine_meter_readings.updated_by')
+            ->whereIn('machine_meter_readings.machine_id', $this->meters($plant)->pluck('id'))
+            ->where('machine_meter_readings.date', $date)
+            ->select('machine_meter_readings.*', 'users.name as updated_by_name')
+            ->get()->keyBy('machine_id');
+        $values = $savedReadings->map(fn ($reading) => $reading->reading)->all();
         $meters = $this->meters($plant)->filter(fn ($meter) => $meter->active || array_key_exists($meter->id, $values));
-        return view('meters.edit', compact('plant', 'date', 'meters', 'values'));
+        return view('meters.edit', compact('plant', 'date', 'meters', 'values', 'savedReadings'));
     }
 
     public function save(Request $request)
@@ -147,10 +160,25 @@ class MeterController extends Controller
         }
         DB::transaction(function () use ($data, $request) {
             foreach ($data['readings'] as $id => $value) {
+                $existing = DB::table('machine_meter_readings')
+                    ->where('machine_id', $id)->where('date', $data['date'])->lockForUpdate()->first();
                 if ($value === null || $value === '') {
-                    DB::table('machine_meter_readings')->where('machine_id', $id)->where('date', $data['date'])->delete();
-                } else {
-                    DB::table('machine_meter_readings')->updateOrInsert(['machine_id' => $id, 'date' => $data['date']], ['reading' => $value, 'updated_by' => $request->user()->id, 'updated_at' => now()]);
+                    if ($existing) DB::table('machine_meter_readings')->where('id', $existing->id)->delete();
+                } elseif (!$existing) {
+                    DB::table('machine_meter_readings')->insert([
+                        'machine_id' => $id,
+                        'date' => $data['date'],
+                        'reading' => $value,
+                        'updated_by' => $request->user()->id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } elseif ((float) $existing->reading !== (float) $value) {
+                    DB::table('machine_meter_readings')->where('id', $existing->id)->update([
+                        'reading' => $value,
+                        'updated_by' => $request->user()->id,
+                        'updated_at' => now(),
+                    ]);
                 }
             }
         });
