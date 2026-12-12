@@ -16,6 +16,7 @@ use App\Http\Controllers\ColdStoreController;
 use App\Http\Controllers\RoomMonitoringController;
 use App\Http\Controllers\FuelController;
 use App\Http\Controllers\MeterController;
+use App\Http\Controllers\MachineRepairController;
 
 Route::get('/', function () {
     return redirect()->route(auth()->user()?->hasRole('monitoring_viewer') ? 'cold-stores.index' : 'dashboard');
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'enabled'])->group(function () {
         Route::get('/dashboard', [MachineController::class, 'dashboard'])->name('dashboard');
         Route::get('/machines/export', [MachineController::class, 'export'])->name('machines.export');
         Route::resource('machines', MachineController::class)->only(['index', 'show'])->whereNumber('machine');
+        Route::resource('repairs', MachineRepairController::class)->only(['index', 'show'])->whereNumber('repair');
 
         Route::get('/units/export', [UnitController::class, 'export'])->name('units.export');
         Route::resource('units', UnitController::class)->only(['index']);
@@ -79,6 +81,7 @@ Route::middleware(['auth', 'enabled'])->group(function () {
         Route::get('/machines/import', [MachineController::class, 'importForm'])->name('machines.import');
         Route::post('/machines/import', [MachineController::class, 'import'])->name('machines.import.store');
         Route::resource('machines', MachineController::class)->only(['create', 'store', 'edit', 'update']);
+        Route::resource('repairs', MachineRepairController::class)->only(['create', 'store', 'edit', 'update'])->whereNumber('repair');
         Route::get('/machines/{machine}/parts', [MachineController::class, 'editParts'])->name('machines.parts.edit');
         Route::post('/machines/{machine}/parts', [MachineController::class, 'updateParts'])->name('machines.parts.update');
         Route::get('/machines/{machine}/copy-list', [MachineController::class, 'listForCopy'])->name('machines.copy.list');

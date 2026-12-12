@@ -265,21 +265,31 @@
                                 </a>
                             </li>
                             <li class="nav-item mb-1">
-                                <a class="nav-link {{ request()->routeIs('machines.*') ? 'active' : 'text-white-50' }}" href="{{ route('machines.index') }}">
-                                    <i class="bi bi-gear-wide-connected sidebar-nav-icon" aria-hidden="true"></i>
-                                    <span class="sidebar-nav-text">Machines</span>
+                                @php
+                                    $machinesOpen = request()->routeIs('machines.*') || request()->routeIs('repairs.*');
+                                @endphp
+                                <a class="nav-link text-white-50 parts-toggle {{ $machinesOpen ? '' : 'collapsed' }} d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#machinesSubmenu" role="button" aria-expanded="{{ $machinesOpen ? 'true' : 'false' }}" aria-controls="machinesSubmenu">
+                                    <span class="d-flex align-items-center min-w-0">
+                                        <i class="bi bi-gear-wide-connected sidebar-nav-icon" aria-hidden="true"></i>
+                                        <span class="sidebar-nav-text">Machines</span>
+                                    </span>
                                 </a>
-                            </li>
-                            <li class="nav-item mb-1">
-                                <a class="nav-link {{ request()->routeIs('fuel.*') ? 'active' : 'text-white-50' }}" href="{{ route('fuel.index') }}">
-                                    <i class="bi bi-droplet sidebar-nav-icon" aria-hidden="true"></i><span class="sidebar-nav-text">Fuel Usage</span>
-                                </a>
-                            </li>
-                            <li class="nav-item mb-1">
-                                <a class="nav-link {{ request()->routeIs('meters.*') ? 'active' : 'text-white-50' }}" href="{{ route('meters.index') }}">
-                                    <i class="bi bi-speedometer sidebar-nav-icon" aria-hidden="true"></i>
-                                    <span class="sidebar-nav-text">Meter Readings</span>
-                                </a>
+                                <div class="collapse {{ $machinesOpen ? 'show' : '' }}" id="machinesSubmenu">
+                                    <ul class="nav flex-column ms-3 mt-2">
+                                        <li class="nav-item mb-1">
+                                            <a class="nav-link {{ request()->routeIs('machines.*') ? 'active' : 'text-white-50' }}" href="{{ route('machines.index') }}">
+                                                <i class="bi bi-list-ul sidebar-nav-icon" aria-hidden="true"></i>
+                                                <span class="sidebar-nav-text">Machine List</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item mb-1">
+                                            <a class="nav-link {{ request()->routeIs('repairs.*') ? 'active' : 'text-white-50' }}" href="{{ route('repairs.index') }}">
+                                                <i class="bi bi-tools sidebar-nav-icon" aria-hidden="true"></i>
+                                                <span class="sidebar-nav-text">Repair</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
                             </li>
                             <li class="nav-item mb-1">
                                 @php
@@ -344,7 +354,17 @@
                                     </ul>
                                 </div>
                             </li>
-
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {{ request()->routeIs('fuel.*') ? 'active' : 'text-white-50' }}" href="{{ route('fuel.index') }}">
+                                    <i class="bi bi-droplet sidebar-nav-icon" aria-hidden="true"></i><span class="sidebar-nav-text">Fuel Usage</span>
+                                </a>
+                            </li>
+                            <li class="nav-item mb-1">
+                                <a class="nav-link {{ request()->routeIs('meters.*') ? 'active' : 'text-white-50' }}" href="{{ route('meters.index') }}">
+                                    <i class="bi bi-speedometer sidebar-nav-icon" aria-hidden="true"></i>
+                                    <span class="sidebar-nav-text">Meter Readings</span>
+                                </a>
+                            </li>
                             @endunless
                             <li class="nav-item mb-1">
                                 <a class="nav-link {{ request()->routeIs('cold-stores.*') ? 'active' : 'text-white-50' }}" href="{{ route('cold-stores.index') }}">

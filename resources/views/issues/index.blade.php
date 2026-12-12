@@ -84,7 +84,13 @@
                             @forelse ($issues as $issue)
                                 <tr>
                                     <td class="text-center align-middle">{{ $issues->firstItem() + $loop->index }}</td>
-                                    <td class="align-middle">{{ $issue->issue_no }}</td>
+                                    <td class="align-middle">
+                                        @if($issue->repair_id)
+                                            <a href="{{ route('repairs.show', $issue->repair_id) }}">{{ $issue->issue_no }}</a>
+                                        @else
+                                            {{ $issue->issue_no }}
+                                        @endif
+                                    </td>
                                     <td class="align-middle">{{ $issue->part?->name ?? '-' }}</td>
                                     <td class="align-middle">{{ $issue->part?->model ?? '-' }}</td>
                                     <td class="align-middle">{{ $issue->part?->brand ?? '-' }}</td>

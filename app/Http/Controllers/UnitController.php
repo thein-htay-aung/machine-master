@@ -6,6 +6,7 @@ use App\Exports\UnitsExport;
 use App\Models\Part;
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class UnitController extends Controller
@@ -79,8 +80,8 @@ class UnitController extends Controller
      */
     public function destroy(Unit $unit)
     {
-        if (Part::where('unit_id', $unit->id)->exists()) {
-            return redirect()->route('units.index')->with('error', 'This unit is being used by parts and cannot be deleted.');
+        if (Part::where('unit_id', $unit->id)->exists() || DB::table('machine_repair_other_parts')->where('unit_id', $unit->id)->exists()) {
+            return redirect()->route('units.index')->with('error', 'This unit is being used by parts or repair records and cannot be deleted.');
         }
 
         $unit->delete();
