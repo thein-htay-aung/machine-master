@@ -1,5 +1,15 @@
 @extends('layouts.app')
 @section('content')
+    @php
+        $fuelInput = function ($value) {
+            if ($value === null || $value === '' || !preg_match('/^\d+(?:\.\d{1,2})?$/', (string) $value)) {
+                return $value;
+            }
+            $precision = preg_match('/\.\d[1-9]$/', (string) $value) ? 2 : 1;
+            return number_format((float) $value, $precision, '.', '');
+        };
+        $fuelStep = fn ($value) => preg_match('/\.\d[1-9]$/', (string) $value) ? '0.01' : '0.1';
+    @endphp
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
@@ -26,11 +36,20 @@
                     <input type="hidden" name="plant_id" value="{{ $plant }}">
                     <input type="hidden" name="date" value="{{ $date }}">
                     <div class="mb-4">
-                        <h6 class="mb-1">Fuel received</h6>
-                        <p class="small text-muted mb-2">Enter the amount added to the plant's fuel stock.</p>
-                        <div style="max-width: 260px;">
-                            <label class="form-label" for="fuel-received">Quantity (L)</label>
-                            <input id="fuel-received" class="form-control" type="number" inputmode="decimal" name="received" min="0" step="0.01" value="{{ old('received', $day?->received) }}">
+                        <h6 class="mb-1">Fuel in</h6>
+                        <p class="small text-muted mb-2">Enter fuel received or a positive adjustment.</p>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-4 col-lg-3">
+                                <label class="form-label" for="fuel-received">Quantity (L)</label>
+                                @php
+                                    $receivedValue = $fuelInput(old('received', $day?->received));
+                                @endphp
+                                <input id="fuel-received" class="form-control" type="number" inputmode="decimal" name="received" min="0" step="{{ $fuelStep($receivedValue) }}" value="{{ $receivedValue }}">
+                            </div>
+                            <div class="col-12 col-sm-8 col-lg-6">
+                                <label class="form-label" for="received-remark">Remark</label>
+                                <input id="received-remark" class="form-control" name="received_remark" maxlength="2000" value="{{ old('received_remark', $day?->received_remark) }}" placeholder="e.g. Fuel delivery or stock adjustment">
+                            </div>
                         </div>
                     </div>
 
@@ -51,7 +70,10 @@
                                                     <label class="form-label fw-semibold mb-0" for="usage-{{ $machine->id }}">{{ $machine->name }}</label>
                                                     <div class="small text-muted mb-2">{{ $machine->control_no }}</div>
                                                     <div class="input-group">
-                                                        <input id="usage-{{ $machine->id }}" class="form-control" type="number" inputmode="decimal" name="usage[{{ $machine->id }}]" min="0" step="0.01" value="{{ old('usage.'.$machine->id, $values[$machine->id] ?? '') }}">
+                                                        @php
+                                                            $usageValue = $fuelInput(old('usage.'.$machine->id, $values[$machine->id] ?? ''));
+                                                        @endphp
+                                                        <input id="usage-{{ $machine->id }}" class="form-control" type="number" inputmode="decimal" name="usage[{{ $machine->id }}]" min="0" step="{{ $fuelStep($usageValue) }}" value="{{ $usageValue }}">
                                                         <span class="input-group-text">L</span>
                                                     </div>
                                                 </div>
@@ -86,7 +108,10 @@
                                     </div>
                                     <div class="col-12 col-sm-6 col-lg-2">
                                         <label class="form-label" for="other-quantity-{{ $i }}">Quantity (L)</label>
-                                        <input id="other-quantity-{{ $i }}" class="form-control" type="number" inputmode="decimal" step="0.01" min="0.01" name="others[{{ $i }}][quantity]" required value="{{ $other['quantity'] ?? '' }}">
+                                        @php
+                                            $otherValue = $fuelInput($other['quantity'] ?? '');
+                                        @endphp
+                                        <input id="other-quantity-{{ $i }}" class="form-control" type="number" inputmode="decimal" step="{{ $fuelStep($otherValue) }}" min="{{ $fuelStep($otherValue) }}" name="others[{{ $i }}][quantity]" required value="{{ $otherValue }}">
                                     </div>
                                     <div class="col-12 col-sm-6 col-lg-3">
                                         <label class="form-label" for="other-note-{{ $i }}">Note</label>
@@ -131,7 +156,7 @@
                         </div>
                         <div class="col-12 col-sm-6 col-lg-2">
                             <label class="form-label" for="other-quantity-${next}">Quantity (L)</label>
-                            <input id="other-quantity-${next}" class="form-control" type="number" inputmode="decimal" step="0.01" min="0.01" name="others[${next}][quantity]" required>
+                            <input id="other-quantity-${next}" class="form-control" type="number" inputmode="decimal" step="0.1" min="0.1" name="others[${next}][quantity]" required>
                         </div>
                         <div class="col-12 col-sm-6 col-lg-3">
                             <label class="form-label" for="other-note-${next}">Note</label>

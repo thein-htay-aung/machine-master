@@ -139,13 +139,19 @@ class FuelController extends Controller
         $data = $request->validate([
             'date' => 'required|date_format:Y-m-d|after_or_equal:2026-01-01',
             'received' => 'nullable|numeric|min:0|max:9999999999999|decimal:0,2',
+            'received_remark' => 'nullable|string|max:2000',
             'usage' => 'array', 'usage.*' => 'nullable|numeric|min:0|max:9999999999999|decimal:0,2',
             'others' => 'array', 'others.*.purpose' => 'required|string|max:255', 'others.*.car_number' => 'nullable|string|max:255',
             'others.*.quantity' => 'required|numeric|gt:0|max:9999999999999|decimal:0,2', 'others.*.note' => 'nullable|string|max:2000',
         ]);
         foreach (array_keys($data['usage'] ?? []) as $id) abort_unless(in_array((int) $id, $allowed, true), 422);
         DB::transaction(function () use ($request, $plant, $data) {
-            DB::table('fuel_days')->updateOrInsert(['plant_id' => $plant, 'date' => $data['date']], ['received' => $data['received'] ?? null, 'updated_by' => $request->user()->id, 'updated_at' => now()]);
+            DB::table('fuel_days')->updateOrInsert(['plant_id' => $plant, 'date' => $data['date']], [
+                'received' => $data['received'] ?? null,
+                'received_remark' => $data['received_remark'] ?? null,
+                'updated_by' => $request->user()->id,
+                'updated_at' => now(),
+            ]);
             $id = DB::table('fuel_days')->where('plant_id', $plant)->where('date', $data['date'])->value('id');
             foreach ($data['usage'] ?? [] as $machine => $quantity) {
                 $existing = DB::table('fuel_machine_usages')->where('fuel_day_id', $id)->where('machine_id', $machine)->first();

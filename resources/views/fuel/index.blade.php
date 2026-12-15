@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
     @php
-        $fmt = fn ($cents) => number_format($cents / 100, 2);
+        $fmt = fn ($cents) => number_format($cents / 100, 1);
     @endphp
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
@@ -117,7 +117,7 @@
                             </div>
                             @if($row['day'])
                             <div class="card-body py-2">
-                                <div class="d-flex justify-content-between gap-2"><span>In</span><span>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 2) : '-' }}</span></div>
+                                <div class="d-flex justify-content-between gap-2"><span>In</span><span>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 1) : '-' }}</span></div>
                                 @foreach($machines as $machine)
                                     <div class="d-flex justify-content-between gap-2">
                                         <span>{{ $machine->name }} <small class="text-muted">({{ $machine->control_no }})</small></span>
@@ -127,7 +127,7 @@
                                 <div class="d-flex justify-content-between gap-2">
                                     <span>Others</span>
                                     @if($row['others']->isNotEmpty())
-                                        <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="modal" data-bs-target="#others{{ $loop->index }}">{{ number_format($row['others']->sum('quantity'), 2) }}</button>
+                                        <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="modal" data-bs-target="#others{{ $loop->index }}">{{ number_format($row['others']->sum('quantity'), 1) }}</button>
                                     @else
                                         <span>-</span>
                                     @endif
@@ -175,7 +175,7 @@
                             @foreach($rows as $row)
                                 <tr>
                                     <td class="text-start text-nowrap">{{ $row['date'] }}</td>
-                                    <td>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 2) : '' }}</td>
+                                    <td>{{ $row['day'] && $row['day']->received !== null ? number_format((float) $row['day']->received, 1) : '' }}</td>
                                     @foreach($machines as $machine)
                                         <td>
                                             {{ array_key_exists($machine->id, $row['machines']) ? $fmt($row['machines'][$machine->id]).' L' : '-' }}
@@ -184,7 +184,7 @@
                                     <td>
                                         @if($row['others']->isNotEmpty())
                                             <button class="btn btn-link btn-sm p-0" type="button" data-bs-toggle="modal" data-bs-target="#others{{ $loop->index }}">
-                                                {{ number_format($row['others']->sum('quantity'), 2) }}
+                                                {{ number_format($row['others']->sum('quantity'), 1) }}
                                             </button>
                                         @endif
                                     </td>
@@ -231,7 +231,7 @@
                                         <div class="d-md-none">
                                             @foreach($row['others'] as $other)
                                                 <div class="border rounded p-2 mb-2">
-                                                    <div class="d-flex justify-content-between gap-2"><strong>{{ $other->purpose }}</strong><strong>{{ number_format((float) $other->quantity, 2) }} L</strong></div>
+                                                    <div class="d-flex justify-content-between gap-2"><strong>{{ $other->purpose }}</strong><strong>{{ number_format((float) $other->quantity, 1) }} L</strong></div>
                                                     <div>Car number: {{ $other->car_number ?: '-' }}</div>
                                                     <div class="text-break">Note: {{ $other->note ?: '-' }}</div>
                                                 </div>
@@ -252,7 +252,7 @@
                                                         <tr>
                                                             <td>{{ $other->purpose }}</td>
                                                             <td>{{ $other->car_number ?: '-' }}</td>
-                                                            <td>{{ number_format((float) $other->quantity, 2) }}</td>
+                                                            <td>{{ number_format((float) $other->quantity, 1) }}</td>
                                                             <td>{{ $other->note ?: '-' }}</td>
                                                         </tr>
                                                     @endforeach
