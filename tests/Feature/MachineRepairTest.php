@@ -16,6 +16,43 @@ class MachineRepairTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_machine_can_be_corrected_within_the_plant_without_changing_parts_or_stock(): void
+    {
+        $plant = Plant::create(['name' => 'WTY']);
+        $otherPlant = Plant::create(['name' => 'SLB']);
+        $all = Plant::create(['name' => 'All']);
+        $role = Role::create(['name' => 'editor', 'description' => 'Editor']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $all->id]);
+        $first = Machine::factory()->create(['plant_id' => $plant->id, 'name' => 'Original machine']);
+        $correct = Machine::factory()->create(['plant_id' => $plant->id, 'name' => 'Correct machine']);
+        $otherMachine = Machine::factory()->create(['plant_id' => $otherPlant->id]);
+        $part = Part::create(['name' => 'Bearing', 'plant_id' => $plant->id]);
+        DB::table('current_stocks')->insert(['item_id' => $part->id, 'qty' => 10, 'last_purchase_price' => 5]);
+        $data = [
+            'plant_id' => $plant->id, 'machine_id' => $first->id, 'repair_date' => '2026-01-01',
+            'status' => 'open', 'problem' => 'Failure', 'repair_type' => 'internal',
+            'parts' => [['part_id' => $part->id, 'qty' => 3]],
+        ];
+        $this->actingAs($user)->post(route('repairs.store'), $data)->assertSessionHasNoErrors();
+        $repair = DB::table('machine_repairs')->first();
+        $this->get(route('repairs.edit', $repair->id))->assertOk()->assertSee('Correct machine');
+
+        $data['machine_id'] = $correct->id;
+        $this->put(route('repairs.update', $repair->id), $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('machine_repairs', ['id' => $repair->id, 'machine_id' => $correct->id, 'repair_no' => $repair->repair_no]);
+        $this->assertDatabaseHas('current_stocks', ['item_id' => $part->id, 'qty' => 7]);
+        $this->assertDatabaseHas('machine_repair_parts', ['repair_id' => $repair->id, 'part_id' => $part->id, 'qty' => 3]);
+        $this->assertSame(1, DB::table('issues')->where('repair_id', $repair->id)->count());
+
+        $data['machine_id'] = $otherMachine->id;
+        $this->put(route('repairs.update', $repair->id), $data)->assertSessionHasErrors('machine_id');
+        $data['plant_id'] = $otherPlant->id;
+        $data['parts'] = [];
+        $this->put(route('repairs.update', $repair->id), $data)->assertSessionHasErrors('plant_id');
+        $this->assertDatabaseHas('machine_repairs', ['id' => $repair->id, 'machine_id' => $correct->id, 'plant_id' => $plant->id]);
+        $this->assertDatabaseHas('current_stocks', ['item_id' => $part->id, 'qty' => 7]);
+    }
+
     public function test_index_filters_repair_status_with_other_filters(): void
     {
         $plant = Plant::create(['name' => 'WTY']);

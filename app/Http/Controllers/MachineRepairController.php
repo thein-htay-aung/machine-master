@@ -132,8 +132,8 @@ class MachineRepairController extends Controller
                 throw ValidationException::withMessages(["other_parts.$index.included_in_supplier_cost" => 'A part included in the supplier cost must have no separate price and the repair must be performed by a supplier.']);
             }
         }
-        if ($record && ((int) $record->plant_id !== (int) $data['plant_id'] || (int) $record->machine_id !== (int) $data['machine_id'])) {
-            throw ValidationException::withMessages(['machine_id' => 'The plant and machine cannot be changed after the repair is created.']);
+        if ($record && (int) $record->plant_id !== (int) $data['plant_id']) {
+            throw ValidationException::withMessages(['plant_id' => 'The plant cannot be changed after the repair is created.']);
         }
         $items = collect($data['parts'] ?? [])->keyBy('part_id');
         $otherParts = $data['other_parts'] ?? [];

@@ -39,13 +39,12 @@
                             </div>
                             <div class="col-md-4">
                                 <label for="machine_id" class="form-label">Machine</label>
-                                <select id="machine_id" name="machine_id" class="form-select" required {{ $record ? 'disabled' : '' }}>
+                                <select id="machine_id" name="machine_id" class="form-select" required>
                                     <option value="">Select machine</option>
                                     @foreach($machines as $machine)
                                         <option value="{{ $machine->id }}" data-plant="{{ $machine->plant_id }}" @selected(old('machine_id', $record->machine_id ?? '') == $machine->id)>{{ $machine->name }} ({{ $machine->control_no }})</option>
                                     @endforeach
                                 </select>
-                                @if($record)<input type="hidden" name="machine_id" value="{{ $record->machine_id }}">@endif
                             </div>
                             <div class="col-sm-6 col-md-2">
                                 <label for="problem_found_date" class="form-label">Problem found date</label>
