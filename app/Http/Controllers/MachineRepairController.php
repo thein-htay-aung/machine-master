@@ -39,7 +39,7 @@ class MachineRepairController extends Controller
             ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('r.repair_date', '>=', $date))
             ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('r.repair_date', '<=', $date))
             ->select('r.*', 'm.name as machine_name', 'm.control_no', 'p.name as plant_name')
-            ->orderByDesc('r.repair_date')->orderByDesc('r.id')->paginate(20)->withQueryString();
+            ->orderByDesc('r.repair_date')->orderByDesc('r.id')->paginate(10)->withQueryString();
         return view('repairs.index', compact('repairs', 'plants', 'plant'));
     }
 

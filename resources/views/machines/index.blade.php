@@ -2,7 +2,7 @@
 
 @section('content')
 
-    <div class="container-fluid px-4">
+    <div class="container-fluid px-2 px-md-4">
 
         <div class="card shadow-sm w-100">
 
@@ -21,7 +21,7 @@
                 </div>
             </div>
 
-            <div class="card-body">
+            <div class="card-body p-2 p-md-3">
 
                 @if (session("info"))
                     <div class="alert alert-success">
@@ -37,15 +37,15 @@
 
                 <div class="mb-4">
                     <form method="GET" action="{{ route('machines.index') }}" class="row gx-3 gy-3 align-items-end">
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-2">
                             <label class="form-label visually-hidden" for="filter-control_no">Control No.</label>
                             <input id="filter-control_no" type="text" name="control_no" value="{{ request('control_no') }}" class="form-control" placeholder="Control No.">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-2">
                             <label class="form-label visually-hidden" for="filter-name">Name</label>
                             <input id="filter-name" type="text" name="name" value="{{ request('name') }}" class="form-control" placeholder="Name">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-2">
                             <label class="form-label visually-hidden" for="filter-status">Status</label>
                             <select id="filter-status" name="status_id" class="form-select">
                                 <option value="">All Statuses</option>
@@ -54,7 +54,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-6 col-md-2">
                             <label class="form-label visually-hidden" for="filter-plant">Plant</label>
                             <select id="filter-plant" name="plant_id" class="form-select">
                                 @if($plants->count() > 1)
@@ -65,7 +65,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-12 col-md-2">
                             <label class="form-label visually-hidden" for="filter-category">Category</label>
                             <select id="filter-category" name="category" class="form-select">
                                 <option value="">All Categories</option>
@@ -74,7 +74,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-12 col-md-2">
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
                                 <a href="{{ route('machines.index') }}" class="btn btn-secondary flex-grow-1">Clear</a>
@@ -83,7 +83,57 @@
                     </form>
                 </div>
 
-                <div class="table-responsive" style="max-height: 600px">
+                <div class="d-md-none">
+                    @forelse ($machines as $machine)
+                        @php
+                            $badgeClass = match ($machine->status?->name) {
+                                'Operational' => 'bg-success',
+                                'Out of Service' => 'bg-danger',
+                                'Not in Use' => 'bg-warning text-dark',
+                                default => 'bg-secondary',
+                            };
+                        @endphp
+                        <div class="border rounded p-3 mb-2">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-break">{{ $machine->name }}</div>
+                                    <div class="small text-muted text-break">{{ $machine->control_no }}</div>
+                                </div>
+                                <span class="badge {{ $badgeClass }}">{{ $machine->status?->name ?? 'N/A' }}</span>
+                            </div>
+                            <div class="row g-2 small mt-1">
+                                <div class="col-6"><span class="text-muted">Plant:</span> {{ $machine->plant?->name ?? '-' }}</div>
+                                <div class="col-6"><span class="text-muted">Category:</span> {{ $machine->category ?: '-' }}</div>
+                                <div class="col-6 text-break"><span class="text-muted">Model:</span> {{ $machine->model ?: '-' }}</div>
+                                <div class="col-6 text-break"><span class="text-muted">Brand:</span> {{ $machine->brand ?: '-' }}</div>
+                                <div class="col-12 text-break"><span class="text-muted">Location:</span> {{ $machine->location ?: '-' }}</div>
+                            </div>
+                            <div class="d-flex gap-2 border-top mt-2 pt-2">
+                                <a href="{{ route('machines.show', ['machine' => $machine->id] + request()->query()) }}" class="btn btn-sm btn-outline-primary" aria-label="View {{ $machine->name }}">
+                                    <i class="bi bi-eye" aria-hidden="true"></i> Detail
+                                </a>
+                                @if(auth()->user()->canEditRecords())
+                                    <a href="{{ route('machines.edit', ['machine' => $machine->id] + request()->query()) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit {{ $machine->name }}">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit
+                                    </a>
+                                @endif
+                                @if(auth()->user()->canDeleteRecords())
+                                    <form action="{{ route('machines.destroy', ['machine' => $machine->id] + request()->query()) }}" method="POST" onsubmit="return confirm('Delete this machine?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ $machine->name }}">
+                                            <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center text-muted py-3">No machines found.</div>
+                    @endforelse
+                </div>
+
+                <div class="table-responsive d-none d-md-block" style="max-height: 600px">
                     <table class="table table-hover table-bordered">
                         <thead class="table-success">
                             <tr>

@@ -105,11 +105,11 @@
                                     <td class="text-end align-middle">{{ $minQty !== null ? number_format($minQty) : '-' }}</td>
                                     <td class="text-center align-middle">
                                         @if($minQty === null)
-                                            <span class="badge bg-secondary">Not Set</span>
+                                            <span class="badge parts-stock-badge bg-secondary">Not Set</span>
                                         @elseif($isLowStock)
-                                            <span class="badge bg-danger">Low Stock</span>
+                                            <span class="badge parts-stock-badge bg-danger">Low Stock</span>
                                         @else
-                                            <span class="badge bg-success">OK</span>
+                                            <span class="badge parts-stock-badge bg-success">OK</span>
                                         @endif
                                     </td>
                                 </tr>

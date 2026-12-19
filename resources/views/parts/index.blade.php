@@ -111,7 +111,7 @@
                                     <td class="align-middle text-center">{{ $part->unit?->name ?? '-' }}</td>
                                     <td class="align-middle text-center">{{ $part->min_qty ?? '-' }}</td>
                                     <td class="text-center align-middle">
-                                        <span class="badge {{ $part->is_active ? 'bg-success' : 'bg-danger' }}">
+                                        <span class="badge parts-stock-badge {{ $part->is_active ? 'bg-success' : 'bg-danger' }}">
                                             {{ $part->is_active ? 'Yes' : 'No' }}
                                         </span>
                                     </td>

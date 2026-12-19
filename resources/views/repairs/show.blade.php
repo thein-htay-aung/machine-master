@@ -10,8 +10,8 @@
     @endphp
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
-                <h5 class="my-2">Repair {{ $record->repair_no }}</h5>
+            <div class="card-header bg-primary text-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="my-2 text-break">Repair {{ $record->repair_no }}</h5>
                 <a href="{{ route('repairs.index') }}" class="btn btn-sm btn-light text-nowrap">&larr; Back to List</a>
             </div>
             <div class="card-body p-3 p-md-4">
@@ -20,7 +20,7 @@
                 @endif
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <div>
+                    <div class="text-break">
                         <div class="fw-semibold">{{ $machine->name }}</div>
                         <div class="small text-muted">{{ $machine->control_no }} &nbsp; | &nbsp; {{ $plant }}</div>
                     </div>
@@ -59,19 +59,19 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <span class="small text-muted d-block">Problem</span>
-                            <div style="white-space: pre-line">{{ $record->problem }}</div>
+                            <div class="text-break" style="white-space: pre-line">{{ $record->problem }}</div>
                         </div>
                         <div class="col-md-6">
                             <span class="small text-muted d-block">Cause</span>
-                            <div style="white-space: pre-line">{{ $record->cause ?: '-' }}</div>
+                            <div class="text-break" style="white-space: pre-line">{{ $record->cause ?: '-' }}</div>
                         </div>
                         <div class="col-md-6">
                             <span class="small text-muted d-block">Work performed</span>
-                            <div style="white-space: pre-line">{{ $record->work_performed ?: '-' }}</div>
+                            <div class="text-break" style="white-space: pre-line">{{ $record->work_performed ?: '-' }}</div>
                         </div>
                         <div class="col-md-6">
                             <span class="small text-muted d-block">Repair result</span>
-                            <div style="white-space: pre-line">{{ $record->repair_result ?: '-' }}</div>
+                            <div class="text-break" style="white-space: pre-line">{{ $record->repair_result ?: '-' }}</div>
                         </div>
                     </div>
                 </section>
@@ -83,30 +83,45 @@
                             <span class="small text-muted d-block">Repaired by</span>
                             {{ $record->repair_type === 'supplier' ? 'Supplier' : 'Internal team' }}
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-3 text-break">
                             <span class="small text-muted d-block">Person or team</span>
                             {{ $record->repaired_by ?: '-' }}
                         </div>
                         @if($record->repair_type === 'supplier')
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-3 text-break">
                                 <span class="small text-muted d-block">Supplier</span>
                                 {{ $record->supplier_name }}
                             </div>
-                            <div class="col-6 col-md-3">
+                            <div class="col-6 col-md-3 text-break">
                                 <span class="small text-muted d-block">Invoice / reference</span>
                                 {{ $record->invoice_reference ?: '-' }}
                             </div>
                         @endif
                         <div class="col-12">
                             <span class="small text-muted d-block">Remarks</span>
-                            <div style="white-space: pre-line">{{ $record->remarks ?: '-' }}</div>
+                            <div class="text-break" style="white-space: pre-line">{{ $record->remarks ?: '-' }}</div>
                         </div>
                     </div>
                 </section>
 
                 <section class="border rounded p-3 p-md-4 mb-3">
                     <h6 class="mb-3">Parts used</h6>
-                    <div class="table-responsive">
+                    <div class="d-md-none">
+                        @forelse($parts as $part)
+                            <div class="border rounded p-2 mb-2">
+                                <div class="fw-semibold text-break">{{ $part->name }}{{ $part->model ? ' - '.$part->model : '' }}</div>
+                                <div class="row g-2 small mt-1">
+                                    <div class="col-6"><span class="text-muted d-block">Quantity</span>{{ $part->qty }} {{ $part->unit }}</div>
+                                    <div class="col-6"><span class="text-muted d-block">Unit price at first use</span>{{ number_format((float) $part->price, 2) }}</div>
+                                    <div class="col-6"><span class="text-muted d-block">Amount</span>{{ number_format($part->qty * (float) $part->price, 2) }}</div>
+                                    <div class="col-12 text-break"><span class="text-muted d-block">Remark</span>{{ $part->remark ?: '-' }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="small text-muted mb-0">No parts used.</p>
+                        @endforelse
+                    </div>
+                    <div class="table-responsive d-none d-md-block">
                         <table class="table table-sm table-bordered align-middle mb-0">
                             <thead class="table-success">
                                 <tr>
@@ -138,7 +153,22 @@
 
                 <section class="border rounded p-3 p-md-4 mb-3">
                     <h6 class="mb-3">Other parts used</h6>
-                    <div class="table-responsive">
+                    <div class="d-md-none">
+                        @forelse($otherParts as $part)
+                            <div class="border rounded p-2 mb-2">
+                                <div class="fw-semibold text-break">{{ $part->name }}</div>
+                                <div class="row g-2 small mt-1">
+                                    <div class="col-6"><span class="text-muted d-block">Quantity</span>{{ rtrim(rtrim(number_format((float) $part->qty, 2, '.', ','), '0'), '.') }} {{ $part->unit }}</div>
+                                    <div class="col-6 text-break"><span class="text-muted d-block">Unit price</span>{{ $part->included_in_supplier_cost ? 'Included in supplier cost' : ($part->price !== null ? number_format((float) $part->price, 2) : 'Unknown') }}</div>
+                                    <div class="col-6"><span class="text-muted d-block">Amount</span>{{ $part->price !== null ? number_format((float) $part->qty * (float) $part->price, 2) : '-' }}</div>
+                                    <div class="col-12 text-break"><span class="text-muted d-block">Remark</span>{{ $part->remark ?: '-' }}</div>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="small text-muted mb-0">No other parts used.</p>
+                        @endforelse
+                    </div>
+                    <div class="table-responsive d-none d-md-block">
                         <table class="table table-sm table-bordered align-middle mb-0">
                             <thead class="table-success">
                                 <tr>
@@ -190,7 +220,7 @@
                     </div>
                 </section>
 
-                <div class="small text-muted">
+                <div class="small text-muted text-break">
                     <div>Created: {{ $record->created_at }} by {{ $createdBy ?? 'User unavailable' }}</div>
                     <div>Last saved: {{ $record->updated_at }} by {{ $updatedBy ?? 'User unavailable' }}</div>
                 </div>

@@ -208,8 +208,11 @@
             content: '-';
         }
     </style>
+    @if(request()->routeIs('units.*', 'categories.*', 'parts.*', 'purchases.*', 'issues.*', 'stock-adjustments.*', 'stocks.*'))
+        @include('components.parts-mobile-styles')
+    @endif
 </head>
-<body class="bg-light">
+<body class="bg-light {{ request()->routeIs('units.*', 'categories.*', 'parts.*', 'purchases.*', 'issues.*', 'stock-adjustments.*', 'stocks.*') ? 'parts-mobile-page' : '' }}">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm sticky-top">
         <div class="container-fluid px-4">
             @auth
@@ -505,5 +508,8 @@
         </script>
     @endauth
     @stack('scripts')
+    @if(request()->routeIs('units.*', 'categories.*', 'parts.*', 'purchases.*', 'issues.*', 'stock-adjustments.*', 'stocks.*'))
+        @include('components.parts-mobile-scripts')
+    @endif
 </body>
 </html>
