@@ -16,6 +16,32 @@ class MachineRepairTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_list_page_and_filters_are_preserved_through_detail_and_edit(): void
+    {
+        $plant = Plant::create(['name' => 'WTY']);
+        $role = Role::create(['name' => 'editor', 'description' => 'Editor']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        $machine = Machine::factory()->create(['plant_id' => $plant->id, 'name' => 'Generator']);
+        $data = [
+            'plant_id' => $plant->id, 'machine_id' => $machine->id, 'repair_date' => '2026-01-01',
+            'status' => 'open', 'problem' => 'Failure', 'repair_type' => 'internal',
+        ];
+        $this->actingAs($user);
+        for ($i = 0; $i < 11; $i++) {
+            $this->post(route('repairs.store'), $data)->assertSessionHasNoErrors();
+        }
+        $repair = DB::table('machine_repairs')->orderBy('id')->first();
+        $filters = ['page' => 2, 'plant_id' => $plant->id, 'machine_name' => 'Generator', 'status' => 'open', 'date_from' => '2026-01-01'];
+        $showUrl = route('repairs.show', ['repair' => $repair->id] + $filters);
+        $editUrl = route('repairs.edit', ['repair' => $repair->id] + $filters);
+        $this->get(route('repairs.index', $filters))->assertOk()->assertSee($showUrl);
+        $this->get($showUrl)->assertOk()->assertSee(route('repairs.index', $filters))->assertSee($editUrl);
+        $this->get($editUrl)->assertOk()->assertSee($showUrl)->assertSee(route('repairs.update', ['repair' => $repair->id] + $filters));
+        $data['status'] = 'completed';
+        $this->put(route('repairs.update', ['repair' => $repair->id] + $filters), $data)->assertRedirect($showUrl);
+        $this->assertDatabaseHas('machine_repairs', ['id' => $repair->id, 'status' => 'completed']);
+    }
+
     public function test_machine_can_be_corrected_within_the_plant_without_changing_parts_or_stock(): void
     {
         $plant = Plant::create(['name' => 'WTY']);

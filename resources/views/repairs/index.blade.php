@@ -6,7 +6,7 @@
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
                 <h5 class="my-2">Machine Repairs</h5>
                 @if(auth()->user()->canEditRecords())
-                    <a href="{{ route('repairs.create') }}" class="btn btn-sm btn-light">+ Add Repair</a>
+                    <a href="{{ route('repairs.create', $listQuery) }}" class="btn btn-sm btn-light">+ Add Repair</a>
                 @endif
             </div>
             <div class="card-body p-2 p-md-3">
@@ -74,7 +74,7 @@
                             <div class="small text-muted text-break">{{ $repair->control_no }}</div>
                             <div class="small mt-2 text-break"><span class="text-muted">Problem:</span> {{ \Illuminate\Support\Str::limit($repair->problem, 80) }}</div>
                             <div class="border-top mt-2 pt-2">
-                                <a href="{{ route('repairs.show', $repair->id) }}" class="btn btn-sm p-2 border-0 bg-transparent text-info" title="Detail" aria-label="View repair {{ $repair->repair_no }}">
+                                <a href="{{ route('repairs.show', ['repair' => $repair->id] + $listQuery) }}" class="btn btn-sm p-2 border-0 bg-transparent text-info" title="Detail" aria-label="View repair {{ $repair->repair_no }}">
                                     <i class="bi bi-eye fs-5" aria-hidden="true"></i>
                                 </a>
                             </div>
@@ -106,7 +106,7 @@
                                     <td>{{ \Illuminate\Support\Str::limit($repair->problem, 80) }}</td>
                                     <td class="text-nowrap text-center">@include('repairs.status-badge', ['status' => $repair->status])</td>
                                     <td class="text-center text-nowrap">
-                                        <a href="{{ route('repairs.show', $repair->id) }}" class="btn btn-sm p-0 border-0 bg-transparent text-info" title="Detail" aria-label="View repair {{ $repair->repair_no }}">
+                                        <a href="{{ route('repairs.show', ['repair' => $repair->id] + $listQuery) }}" class="btn btn-sm p-0 border-0 bg-transparent text-info" title="Detail" aria-label="View repair {{ $repair->repair_no }}">
                                             <i class="bi bi-eye fs-5" aria-hidden="true"></i>
                                         </a>
                                     </td>

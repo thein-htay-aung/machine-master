@@ -12,7 +12,7 @@
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h5 class="my-2 text-break">Repair {{ $record->repair_no }}</h5>
-                <a href="{{ route('repairs.index') }}" class="btn btn-sm btn-light text-nowrap">&larr; Back to List</a>
+                <a href="{{ route('repairs.index', $listQuery) }}" class="btn btn-sm btn-light text-nowrap">&larr; Back to List</a>
             </div>
             <div class="card-body p-3 p-md-4">
                 @if(session('success'))
@@ -27,7 +27,7 @@
                     <div class="d-flex align-items-center gap-2">
                         @include('repairs.status-badge', ['status' => $record->status])
                         @if(auth()->user()->canEditRecords())
-                            <a href="{{ route('repairs.edit', $record->id) }}" class="btn btn-sm btn-outline-primary">Edit Repair</a>
+                            <a href="{{ route('repairs.edit', ['repair' => $record->id] + $listQuery) }}" class="btn btn-sm btn-outline-primary">Edit Repair</a>
                         @endif
                     </div>
                 </div>

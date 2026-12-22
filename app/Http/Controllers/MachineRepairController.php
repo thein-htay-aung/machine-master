@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesPlantOptions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -11,6 +12,11 @@ use Illuminate\Validation\ValidationException;
 class MachineRepairController extends Controller
 {
     use ResolvesPlantOptions;
+
+    private function listQuery(Request $request): array
+    {
+        return Arr::only($request->query(), ['page', 'plant_id', 'machine_name', 'status', 'date_from', 'date_to']);
+    }
 
     private function repair(int $id)
     {
@@ -40,7 +46,8 @@ class MachineRepairController extends Controller
             ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('r.repair_date', '<=', $date))
             ->select('r.*', 'm.name as machine_name', 'm.control_no', 'p.name as plant_name')
             ->orderByDesc('r.repair_date')->orderByDesc('r.id')->paginate(10)->withQueryString();
-        return view('repairs.index', compact('repairs', 'plants', 'plant'));
+        $listQuery = $this->listQuery($request);
+        return view('repairs.index', compact('repairs', 'plants', 'plant', 'listQuery'));
     }
 
     public function show(int $repair)
@@ -57,7 +64,8 @@ class MachineRepairController extends Controller
             ->select('rp.*', DB::raw('COALESCE(u.name, rp.unit) as unit'))->get();
         $createdBy = DB::table('users')->where('id', $record->created_by)->value('name');
         $updatedBy = DB::table('users')->where('id', $record->updated_by)->value('name');
-        return view('repairs.show', compact('record', 'machine', 'plant', 'parts', 'otherParts', 'createdBy', 'updatedBy'));
+        $listQuery = $this->listQuery(request());
+        return view('repairs.show', compact('record', 'machine', 'plant', 'parts', 'otherParts', 'createdBy', 'updatedBy', 'listQuery'));
     }
 
     public function create()
@@ -80,7 +88,8 @@ class MachineRepairController extends Controller
         $selectedParts = $record ? DB::table('machine_repair_parts')->where('repair_id', $record->id)->get()->map(fn ($part) => (array) $part)->all() : [];
         $selectedOtherParts = $record ? DB::table('machine_repair_other_parts')->where('repair_id', $record->id)->orderBy('id')->get()->map(fn ($part) => (array) $part)->all() : [];
         $units = DB::table('units')->orderBy('name')->get(['id', 'name']);
-        return view('repairs.form', compact('record', 'plants', 'machines', 'parts', 'units', 'selectedParts', 'selectedOtherParts'));
+        $listQuery = $this->listQuery(request());
+        return view('repairs.form', compact('record', 'plants', 'machines', 'parts', 'units', 'selectedParts', 'selectedOtherParts', 'listQuery'));
     }
 
     public function store(Request $request)
@@ -202,7 +211,7 @@ class MachineRepairController extends Controller
             }
             return $id;
         });
-        return redirect()->route('repairs.show', $id)->with('success', 'Repair saved.');
+        return redirect()->route('repairs.show', ['repair' => $id] + $this->listQuery($request))->with('success', 'Repair saved.');
     }
 
     private function recordStockMovement(int $id, string $reference, array $data, Request $request, $stock, int $delta, $price, $now): void

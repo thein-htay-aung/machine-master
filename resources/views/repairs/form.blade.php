@@ -15,13 +15,13 @@
                         <div class="small mb-2">{{ $record->repair_no }}</div>
                     @endif
                 </div>
-                <a href="{{ $record ? route('repairs.show', $record->id) : route('repairs.index') }}" class="btn btn-sm btn-light text-nowrap">&larr; Back</a>
+                <a href="{{ $record ? route('repairs.show', ['repair' => $record->id] + $listQuery) : route('repairs.index', $listQuery) }}" class="btn btn-sm btn-light text-nowrap">&larr; Back</a>
             </div>
             <div class="card-body p-3 p-md-4">
                 @if($errors->any())
                     <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
                 @endif
-                <form method="POST" action="{{ $record ? route('repairs.update', $record->id) : route('repairs.store') }}">
+                <form method="POST" action="{{ $record ? route('repairs.update', ['repair' => $record->id] + $listQuery) : route('repairs.store', $listQuery) }}">
                     @csrf
                     @if($record) @method('PUT') @endif
                     <section class="border rounded p-3 p-md-4 mb-3">
@@ -156,7 +156,7 @@
                     </section>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button class="btn btn-primary">Save Repair</button>
-                        <a href="{{ $record ? route('repairs.show', $record->id) : route('repairs.index') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ $record ? route('repairs.show', ['repair' => $record->id] + $listQuery) : route('repairs.index', $listQuery) }}" class="btn btn-secondary">Cancel</a>
                     </div>
                 </form>
             </div>
