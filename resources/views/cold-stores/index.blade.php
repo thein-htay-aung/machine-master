@@ -15,7 +15,6 @@
         .cold-store-icon { width: 2.8rem; height: 2.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .8rem; background: #e0f2fe; color: #0284c7; font-size: 1.35rem; }
         .cold-store-value { color: #0f172a; font-size: clamp(2.25rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -.065em; line-height: 1; }
         .cold-store-unit { color: #64748b; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
-        .cold-store-updated { color: #64748b; font-size: .78rem; }
         .cold-status-red { background-color: #f6dfe1; color: #873944; }
         @media (max-width: 575.98px) { .cold-store-hero { border-radius: 1rem; } .cold-store-stat { min-width: 0; flex: 1; } }
     </style>
@@ -73,10 +72,6 @@
                                     <span class="cold-store-value">{{ number_format($reading->temperature, 1) }}</span>
                                     <span class="cold-store-unit ms-1">&deg;C</span>
                                 </div>
-                                <div class="cold-store-updated">
-                                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
-                                    {{ $reading->recorded_at->format('d M Y, h:i A') }}
-                                </div>
                             @else
                                 <div class="mt-4 mb-4 text-secondary">
                                     <div class="fs-5 fw-semibold">No reading yet</div>
@@ -111,9 +106,6 @@
                                             </span>
                                         @endforeach
                                     </div>
-                                    @if($equipmentTime)
-                                        <div class="cold-store-updated mt-2">Status updated {{ $equipmentTime->format('d M Y, h:i A') }}</div>
-                                    @endif
                                 </div>
                             @endforeach
                         </div>
