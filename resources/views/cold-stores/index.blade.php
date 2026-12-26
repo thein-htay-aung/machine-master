@@ -2,52 +2,176 @@
 
 @section('content')
     <style>
-        .cold-store-page { max-width: 1440px; }
-        .cold-store-hero { overflow: hidden; position: relative; background: linear-gradient(120deg, #082f49 0%, #0c4a6e 52%, #0369a1 100%); border-radius: 1.25rem; color: #fff; }
-        .cold-store-hero::after { content: ''; position: absolute; width: 18rem; height: 18rem; right: -6rem; top: -11rem; border: 2.5rem solid rgba(186, 230, 253, .12); border-radius: 50%; }
-        .cold-store-hero .hero-content { position: relative; z-index: 1; }
-        .cold-store-kicker { color: #bae6fd; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-        .cold-store-refresh { color: #e0f2fe; border: 1px solid rgba(224, 242, 254, .4); border-radius: .45rem; padding: .15rem .35rem; line-height: 1; }
-        .cold-store-refresh:hover, .cold-store-refresh:focus { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .7); }
-        .cold-store-stat { min-width: 112px; background: rgba(255, 255, 255, .11); border: 1px solid rgba(255, 255, 255, .16); border-radius: .85rem; backdrop-filter: blur(8px); }
-        .cold-store-card { border: 1px solid #e7eef5; border-radius: 1rem; box-shadow: 0 .35rem 1.2rem rgba(15, 23, 42, .055); transition: transform .2s ease, box-shadow .2s ease; }
-        .cold-store-card:hover { transform: translateY(-3px); box-shadow: 0 .85rem 1.75rem rgba(15, 23, 42, .11); }
-        .cold-store-icon { width: 2.8rem; height: 2.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .8rem; background: #e0f2fe; color: #0284c7; font-size: 1.35rem; }
-        .cold-store-value { color: #0f172a; font-size: clamp(2.25rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -.065em; line-height: 1; }
-        .cold-store-unit { color: #64748b; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
-        .cold-status-red { background-color: #f6dfe1; color: #873944; }
-        @media (max-width: 575.98px) { .cold-store-hero { border-radius: 1rem; } .cold-store-stat { min-width: 0; flex: 1; } }
+        .cold-dashboard {
+            max-width: 1440px;
+        }
+
+        .cold-header {
+            background: linear-gradient(120deg, #10354a, #155b70);
+            border-radius: 1rem;
+            color: #fff;
+        }
+
+        .cold-kicker {
+            color: #bde6ef;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .cold-plc {
+            min-width: 210px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 0.8rem;
+        }
+
+        .cold-plc-indicator {
+            width: 0.6rem;
+            height: 0.6rem;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .cold-plc-indicator.is-online {
+            background: #86efac;
+        }
+
+        .cold-plc-indicator.is-offline {
+            background: #fda4af;
+        }
+
+        .cold-card {
+            border: 1px solid #e1e8ed;
+            border-radius: 0.9rem;
+            box-shadow: 0 0.25rem 0.8rem rgba(23, 49, 65, 0.05);
+        }
+
+        .cold-card-heading {
+            color: #1a3544;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        .cold-card-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #167185;
+            background: #e6f4f5;
+            border-radius: 0.7rem;
+            flex-shrink: 0;
+        }
+
+        .cold-temperature {
+            color: #123746;
+            font-size: clamp(2.1rem, 4vw, 2.8rem);
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+        }
+
+        .cold-temperature-unit {
+            color: #667c87;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .cold-equipment {
+            border-top: 1px solid #e8eef1;
+        }
+
+        .cold-equipment-name {
+            color: #516874;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .cold-signal {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            border-radius: 0.4rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .cold-signal-on {
+            background: #d9f4e4;
+            color: #176b46;
+        }
+
+        .cold-signal-off {
+            background: #f6dfe1;
+            color: #873944;
+        }
+
+        .cold-signal-unknown {
+            background: #edf1f3;
+            color: #586c76;
+        }
+
+        @media (max-width: 575.98px) {
+            .cold-plc {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .cold-history-form {
+                width: 100%;
+            }
+
+            .cold-history-form > div {
+                min-width: 0;
+                flex: 1;
+            }
+
+            .cold-history-form input {
+                min-width: 0;
+                width: 100%;
+            }
+        }
     </style>
 
-    <div class="container-fluid cold-store-page px-2 px-sm-3 py-2">
-        <section class="cold-store-hero p-3 p-md-4 mb-4">
-            <div class="hero-content d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-4">
+    <div class="container-fluid cold-dashboard px-2 px-sm-3 py-2">
+        <section class="cold-header p-3 p-md-4 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div>
-                    <div class="cold-store-kicker mb-2 d-flex align-items-center gap-2">
-                        <span><i class="bi bi-snow2 me-1" aria-hidden="true"></i>Temperature monitoring</span>
-                        <a href="{{ route('cold-stores.index', ['date' => $selectedDate]) }}" class="cold-store-refresh" aria-label="Refresh cold store temperatures" title="Refresh">
+                    <div class="cold-kicker mb-2">
+                        <i class="bi bi-snow2 me-1" aria-hidden="true"></i> Temperature monitoring
+                    </div>
+                    <h1 class="h3 fw-semibold mb-1">Cold Stores</h1>
+                    <p class="small text-white-50 mb-0">Temperatures and equipment status update every minute.</p>
+                </div>
+                <div class="cold-plc px-3 py-2">
+                    <div class="d-flex justify-content-between align-items-center gap-3">
+                        <span class="small text-white-50">PLC status</span>
+                        <a href="{{ route('cold-stores.index', ['date' => $selectedDate]) }}" class="btn btn-sm btn-outline-light py-0 px-1" aria-label="Refresh cold store dashboard" title="Refresh">
                             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                         </a>
                     </div>
-                    <h1 class="h3 fw-semibold mb-1">Cold Stores</h1>
-                    <p class="mb-0 text-white-50">Latest temperatures and equipment status, refreshed every minute.</p>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <div class="cold-store-stat px-3 py-2">
-                        <div class="small text-white-50">PLC status</div>
-                        <div class="fs-5 fw-semibold {{ $plcOnline ? 'text-success-emphasis' : 'text-danger-emphasis' }}">
-                            <span class="badge {{ $plcOnline ? 'bg-success' : 'cold-status-red' }}">
-                                <i class="bi {{ $plcOnline ? 'bi-check-circle-fill' : 'bi-dash-circle' }}" aria-hidden="true"></i>
-                                {{ $plcOnline ? 'Online' : 'Offline' }}
-                            </span>
-                        </div>
-                        @if($plcLastReceivedAt)
-                            <div class="small text-white-50">Last received {{ $plcLastReceivedAt->format('d M Y, H:i') }}</div>
-                        @endif
+                    <div class="fw-semibold mt-1">
+                        <span class="cold-plc-indicator {{ $plcOnline ? 'is-online' : 'is-offline' }} me-1" aria-hidden="true"></span>
+                        {{ $plcOnline ? 'Online' : 'Offline' }}
                     </div>
+                    @if($plcLastReceivedAt)
+                        <div class="small text-white-50 mt-1">Last received {{ $plcLastReceivedAt->format('d M Y, H:i') }}</div>
+                    @endif
                 </div>
             </div>
         </section>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-1">Current readings</h2>
+                <p class="small text-muted mb-0">Temperature and equipment status by cold store</p>
+            </div>
+        </div>
 
         <div class="row g-3">
             @foreach($stores as $key => $name)
@@ -56,37 +180,34 @@
                     $groups = collect($equipmentGroups)->filter(fn ($group) => $group['store'] === $key);
                 @endphp
                 <div class="col-12 col-sm-6 col-xl-4">
-                    <article class="card cold-store-card h-100 border-0">
-                        <div class="card-body p-3 p-md-4 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start gap-3">
-                                <div class="min-w-0">
-                                    <h2 class="h5 mb-1 text-truncate">{{ $name }}</h2>
-                                </div>
-                                <span class="cold-store-icon flex-shrink-0">
+                    <article class="card cold-card h-100">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h3 class="cold-card-heading fw-semibold mb-0">{{ $name }}</h3>
+                                <span class="cold-card-icon">
                                     <i class="bi bi-thermometer-snow" aria-hidden="true"></i>
                                 </span>
                             </div>
 
-                            @if($reading)
-                                <div class="mt-4 mb-4">
-                                    <span class="cold-store-value">{{ number_format($reading->temperature, 1) }}</span>
-                                    <span class="cold-store-unit ms-1">&deg;C</span>
-                                </div>
-                            @else
-                                <div class="mt-4 mb-4 text-secondary">
-                                    <div class="fs-5 fw-semibold">No reading yet</div>
-                                    <div class="small mt-1">Waiting for this sensor to report.</div>
-                                </div>
-                            @endif
+                            <div class="my-3">
+                                <div class="small text-muted mb-1">Temperature</div>
+                                @if($reading)
+                                    <span class="cold-temperature">{{ number_format($reading->temperature, 1) }}</span>
+                                    <span class="cold-temperature-unit ms-1">&deg;C</span>
+                                @else
+                                    <span class="text-muted">No reading yet</span>
+                                @endif
+                            </div>
+
                             @foreach($groups as $groupKey => $group)
                                 @php
                                     $equipment = $equipmentStatuses->get($groupKey);
                                     $equipmentTime = $equipment ? \Carbon\Carbon::parse($equipment->recorded_at) : null;
                                     $equipmentCurrent = $plcOnline && $equipmentTime && $equipmentTime->betweenIncluded(now()->subMinutes(3), now());
                                 @endphp
-                                <div class="border-top mt-3 pt-3">
+                                <div class="cold-equipment pt-3 mt-3">
                                     <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                                        <span class="fw-semibold small">{{ $group['label'] ? 'Equipment '.$group['label'] : 'Equipment' }}</span>
+                                        <span class="cold-equipment-name">{{ $group['label'] ? 'Equipment '.$group['label'] : 'Equipment' }}</span>
                                         @if(!$equipment)
                                             <span class="small text-muted">No status received</span>
                                         @endif
@@ -95,13 +216,11 @@
                                         @foreach(['compressor' => 'Compressor', 'condenser' => 'Condenser', 'evaporator' => 'Evaporator', 'defrost' => 'Defrost', 'alarm' => 'Alarm'] as $signal => $label)
                                             @php
                                                 $value = $equipmentCurrent ? $equipment?->$signal : null;
-                                                $badge = $value === null
-                                                    ? 'bg-secondary'
-                                                    : ((bool) $value ? 'bg-success' : 'cold-status-red');
                                                 $state = $value === null ? 'Unknown' : ((bool) $value ? 'ON' : 'OFF');
+                                                $color = $value === null ? 'cold-signal-unknown' : ((bool) $value ? 'cold-signal-on' : 'cold-signal-off');
                                                 $icon = $value === null ? 'bi-question-circle' : ((bool) $value ? ($signal === 'alarm' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') : 'bi-dash-circle');
                                             @endphp
-                                            <span class="badge {{ $badge }}" aria-label="{{ $label }}: {{ $state }}" title="{{ $label }}: {{ $state }}">
+                                            <span class="cold-signal {{ $color }}" aria-label="{{ $label }}: {{ $state }}" title="{{ $label }}: {{ $state }}">
                                                 {{ $label }} <i class="bi {{ $icon }}" aria-hidden="true"></i>
                                             </span>
                                         @endforeach
@@ -117,27 +236,27 @@
         <section class="mt-4" aria-labelledby="history-heading">
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
                 <div>
-                    <h2 id="history-heading" class="h4 mb-1">Temperature history</h2>
-                    <p class="text-secondary mb-0">Select a date to view readings for each cold store.</p>
+                    <h2 id="history-heading" class="h5 mb-1">Temperature history</h2>
+                    <p class="small text-muted mb-0">Select a date to view readings for each cold store.</p>
                 </div>
-                <form method="GET" action="{{ route('cold-stores.index') }}" class="d-flex align-items-end gap-2">
+                <form method="GET" action="{{ route('cold-stores.index') }}" class="cold-history-form d-flex align-items-end gap-2">
                     <div>
-                        <label for="history-date" class="form-label">Date</label>
+                        <label for="history-date" class="form-label small">Date</label>
                         <input id="history-date" class="form-control" type="date" name="date" value="{{ $selectedDate }}" required>
                     </div>
                     <button class="btn btn-primary" type="submit">Show</button>
                 </form>
             </div>
-            <article class="card cold-store-card">
-                <div class="card-body">
+            <article class="card cold-card">
+                <div class="card-body p-3 p-md-4">
                     @if($hourly->isEmpty())
-                        <p class="text-secondary mb-0 py-4">No readings for this date.</p>
+                        <p class="text-muted mb-0 py-4">No readings for this date.</p>
                     @else
-                        <div style="height: 380px">
+                        <div style="height: 380px;">
                             <canvas id="cold-store-chart" role="img" aria-label="Hourly average temperatures for {{ $selectedDate }}"
                                 data-chart="{{ json_encode(['stores' => $stores, 'hourly' => $hourly]) }}"></canvas>
                         </div>
-                        <p class="small text-secondary mb-0 mt-2">Hourly averages. Gaps indicate hours without readings. Select a legend item to hide or show a store.</p>
+                        <p class="small text-muted mb-0 mt-2">Hourly averages. Gaps indicate hours without readings. Select a legend item to hide or show a store.</p>
                     @endif
                 </div>
             </article>
@@ -153,5 +272,3 @@
         }, 60000);
     </script>
 @endpush
-
-
