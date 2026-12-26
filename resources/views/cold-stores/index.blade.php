@@ -1,12 +1,6 @@
 @extends('layouts.app')
 
 @section('content')
-    @php
-        $totalStores = count($stores);
-        $reportingStores = $latestTemperatures->count();
-        $freshStores = $latestTemperatures->filter(fn ($temperature) => $temperature->recorded_at->diffInMinutes(now()) <= 10)->count();
-    @endphp
-
     <style>
         .cold-store-page { max-width: 1440px; }
         .cold-store-hero { overflow: hidden; position: relative; background: linear-gradient(120deg, #082f49 0%, #0c4a6e 52%, #0369a1 100%); border-radius: 1.25rem; color: #fff; }
@@ -22,6 +16,7 @@
         .cold-store-value { color: #0f172a; font-size: clamp(2.25rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -.065em; line-height: 1; }
         .cold-store-unit { color: #64748b; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
         .cold-store-updated { color: #64748b; font-size: .78rem; }
+        .cold-status-red { background-color: #f6dfe1; color: #873944; }
         @media (max-width: 575.98px) { .cold-store-hero { border-radius: 1rem; } .cold-store-stat { min-width: 0; flex: 1; } }
     </style>
 
@@ -36,16 +31,20 @@
                         </a>
                     </div>
                     <h1 class="h3 fw-semibold mb-1">Cold Stores</h1>
-                    <p class="mb-0 text-white-50">Latest sensor temperatures, refreshed every five minutes.</p>
+                    <p class="mb-0 text-white-50">Latest temperatures and equipment status, refreshed every minute.</p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <div class="cold-store-stat px-3 py-2">
-                        <div class="small text-white-50">Reporting</div>
-                        <div class="fs-5 fw-semibold">{{ $reportingStores }}<span class="small fw-normal text-white-50">/{{ $totalStores }}</span></div>
-                    </div>
-                    <div class="cold-store-stat px-3 py-2">
-                        <div class="small text-white-50">Up to date</div>
-                        <div class="fs-5 fw-semibold">{{ $freshStores }}<span class="small fw-normal text-white-50">/{{ $totalStores }}</span></div>
+                        <div class="small text-white-50">PLC status</div>
+                        <div class="fs-5 fw-semibold {{ $plcOnline ? 'text-success-emphasis' : 'text-danger-emphasis' }}">
+                            <span class="badge {{ $plcOnline ? 'bg-success' : 'cold-status-red' }}">
+                                <i class="bi {{ $plcOnline ? 'bi-check-circle-fill' : 'bi-dash-circle' }}" aria-hidden="true"></i>
+                                {{ $plcOnline ? 'Online' : 'Offline' }}
+                            </span>
+                        </div>
+                        @if($plcLastReceivedAt)
+                            <div class="small text-white-50">Last received {{ $plcLastReceivedAt->format('d M Y, H:i') }}</div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -55,6 +54,7 @@
             @foreach($stores as $key => $name)
                 @php
                     $reading = $latestTemperatures->get($key);
+                    $groups = collect($equipmentGroups)->filter(fn ($group) => $group['store'] === $key);
                 @endphp
                 <div class="col-12 col-sm-6 col-xl-4">
                     <article class="card cold-store-card h-100 border-0">
@@ -73,7 +73,7 @@
                                     <span class="cold-store-value">{{ number_format($reading->temperature, 1) }}</span>
                                     <span class="cold-store-unit ms-1">&deg;C</span>
                                 </div>
-                                <div class="cold-store-updated mt-auto">
+                                <div class="cold-store-updated">
                                     <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
                                     {{ $reading->recorded_at->format('d M Y, h:i A') }}
                                 </div>
@@ -83,6 +83,39 @@
                                     <div class="small mt-1">Waiting for this sensor to report.</div>
                                 </div>
                             @endif
+                            @foreach($groups as $groupKey => $group)
+                                @php
+                                    $equipment = $equipmentStatuses->get($groupKey);
+                                    $equipmentTime = $equipment ? \Carbon\Carbon::parse($equipment->recorded_at) : null;
+                                    $equipmentCurrent = $plcOnline && $equipmentTime && $equipmentTime->betweenIncluded(now()->subMinutes(3), now());
+                                @endphp
+                                <div class="border-top mt-3 pt-3">
+                                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                        <span class="fw-semibold small">{{ $group['label'] ? 'Equipment '.$group['label'] : 'Equipment' }}</span>
+                                        @if(!$equipment)
+                                            <span class="small text-muted">No status received</span>
+                                        @endif
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach(['compressor' => 'Compressor', 'condenser' => 'Condenser', 'evaporator' => 'Evaporator', 'defrost' => 'Defrost', 'alarm' => 'Alarm'] as $signal => $label)
+                                            @php
+                                                $value = $equipmentCurrent ? $equipment?->$signal : null;
+                                                $badge = $value === null
+                                                    ? 'bg-secondary'
+                                                    : ((bool) $value ? 'bg-success' : 'cold-status-red');
+                                                $state = $value === null ? 'Unknown' : ((bool) $value ? 'ON' : 'OFF');
+                                                $icon = $value === null ? 'bi-question-circle' : ((bool) $value ? ($signal === 'alarm' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') : 'bi-dash-circle');
+                                            @endphp
+                                            <span class="badge {{ $badge }}" aria-label="{{ $label }}: {{ $state }}" title="{{ $label }}: {{ $state }}">
+                                                {{ $label }} <i class="bi {{ $icon }}" aria-hidden="true"></i>
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                    @if($equipmentTime)
+                                        <div class="cold-store-updated mt-2">Status updated {{ $equipmentTime->format('d M Y, h:i A') }}</div>
+                                    @endif
+                                </div>
+                            @endforeach
                         </div>
                     </article>
                 </div>
@@ -122,6 +155,11 @@
 
 @push('scripts')
     @vite('resources/js/cold-store-chart.js')
+    <script>
+        setTimeout(function () {
+            window.location.reload();
+        }, 60000);
+    </script>
 @endpush
 
 
