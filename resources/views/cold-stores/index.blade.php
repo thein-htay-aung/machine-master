@@ -158,6 +158,46 @@
         .cold-legend-off { color: #a84c58; }
         .cold-legend-unknown { color: #6e7e87; }
 
+        .equipment-history-filter {
+            background: #f5f9fa;
+            border: 1px solid #e3edef;
+            border-radius: 0.75rem;
+        }
+
+        .equipment-history-filter .form-label {
+            color: #506875;
+            font-weight: 600;
+        }
+
+        .equipment-total {
+            background: #f8fbfb;
+            border: 1px solid #e3edef;
+            border-radius: 0.6rem;
+            color: #365665;
+            font-size: 0.8rem;
+            padding: 0.65rem 0.75rem;
+        }
+
+        .equipment-total strong {
+            color: #153f51;
+        }
+
+        .equipment-timeline {
+            border: 1px solid #e6eef1;
+            border-radius: 0.75rem;
+            padding: 1rem;
+        }
+
+        .equipment-timeline-chart {
+            height: 300px;
+        }
+
+        .equipment-history-empty {
+            background: #f8fbfb;
+            border: 1px dashed #dbe8eb;
+            border-radius: 0.75rem;
+        }
+
         .cold-signal-on {
             background: #d9f4e4;
             color: #176b46;
@@ -197,6 +237,14 @@
                 font-size: 0.72rem;
                 padding: 0.45rem 0.5rem;
             }
+
+            .equipment-timeline {
+                padding: 0.6rem 0.35rem;
+            }
+
+            .equipment-timeline-chart {
+                height: 270px;
+            }
         }
     </style>
 
@@ -213,7 +261,7 @@
                 <div class="cold-plc px-3 py-2">
                     <div class="d-flex justify-content-between align-items-center gap-3">
                         <span class="small text-white-50">PLC status</span>
-                        <a href="{{ route('cold-stores.index', ['date' => $selectedDate]) }}" class="btn btn-sm btn-outline-light py-0 px-1" aria-label="Refresh cold store dashboard" title="Refresh">
+                        <a href="{{ route('cold-stores.index', ['date' => $selectedDate, 'equipment_group' => $selectedEquipmentGroup]) }}" class="btn btn-sm btn-outline-light py-0 px-1" aria-label="Refresh cold store dashboard" title="Refresh">
                             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                         </a>
                     </div>
@@ -310,11 +358,10 @@
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
                 <div>
                     <h2 id="history-heading" class="h5 mb-1">Temperature history</h2>
-                    <p class="small text-muted mb-0">Select a date to view readings for each cold store.</p>
                 </div>
                 <form method="GET" action="{{ route('cold-stores.index') }}" class="cold-history-form d-flex align-items-end gap-2">
+                    <input type="hidden" name="equipment_group" value="{{ $selectedEquipmentGroup }}">
                     <div>
-                        <label for="history-date" class="form-label small">Date</label>
                         <input id="history-date" class="form-control" type="date" name="date" value="{{ $selectedDate }}" required>
                     </div>
                     <button class="btn btn-primary" type="submit">Show</button>
@@ -329,7 +376,66 @@
                             <canvas id="cold-store-chart" role="img" aria-label="Hourly average temperatures for {{ $selectedDate }}"
                                 data-chart="{{ json_encode(['stores' => $stores, 'hourly' => $hourly]) }}"></canvas>
                         </div>
-                        <p class="small text-muted mb-0 mt-2">Hourly averages. Gaps indicate hours without readings. Select a legend item to hide or show a store.</p>
+                    @endif
+                </div>
+            </article>
+        </section>
+
+        <section class="mt-4" aria-labelledby="equipment-history-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <h2 id="equipment-history-heading" class="h5 mb-0">Equipment status</h2>
+            </div>
+            <article class="card cold-card">
+                <div class="card-body p-3 p-md-4">
+                    <form method="GET" action="{{ route('cold-stores.index') }}" class="equipment-history-filter p-3 mb-3">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-12 col-md-6 col-lg-5">
+                                <label for="equipment-history-group" class="form-label small">Equipment</label>
+                                <select id="equipment-history-group" name="equipment_group" class="form-select">
+                                    @foreach($equipmentGroups as $groupKey => $group)
+                                        <option value="{{ $groupKey }}" @selected($selectedEquipmentGroup === $groupKey)>
+                                            {{ $stores[$group['store']] ?? $group['store'] }}{{ $group['label'] ? ' - Equipment '.$group['label'] : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-8 col-md-4 col-lg-3">
+                                <label for="equipment-history-date" class="form-label small">Date</label>
+                                <input id="equipment-history-date" type="date" name="date" value="{{ $selectedDate }}" class="form-control w-100" style="min-width: 0;" required>
+                            </div>
+                            <div class="col-4 col-md-auto">
+                                <button class="btn btn-primary w-100" type="submit">Show</button>
+                            </div>
+                        </div>
+                    </form>
+                    @if($equipmentHistory->isEmpty())
+                        <div class="equipment-history-empty text-center text-muted py-4 px-3">
+                            <i class="bi bi-bar-chart-line fs-4 d-block mb-2" aria-hidden="true"></i>
+                            No equipment status records for this date.
+                        </div>
+                    @else
+                        <div class="small fw-semibold text-muted mb-2">Estimated running hours</div>
+                        <div class="row row-cols-2 row-cols-md-5 g-2 mb-3">
+                            @foreach(['power' => 'Power', 'compressor' => 'Compressor', 'condenser' => 'Condenser', 'evaporator' => 'Evaporator', 'defrost' => 'Defrost'] as $signal => $label)
+                                @php
+                                    $total = $equipmentTotals[$signal];
+                                @endphp
+                                <div class="col">
+                                    <div class="equipment-total h-100">
+                                        {{ $label }} - <strong>{{ $total['covered_seconds'] ? number_format($total['on_seconds'] / 3600, 2).' h' : '-' }}</strong>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="equipment-timeline">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-2 pt-1">
+                                <span class="small fw-semibold">Status timeline</span>
+                            </div>
+                            <div class="equipment-timeline-chart">
+                                <canvas id="cold-store-equipment-chart" role="img" aria-label="Five-minute equipment status snapshots for {{ $selectedDate }}"
+                                    data-chart="{{ json_encode($equipmentChart) }}"></canvas>
+                            </div>
+                        </div>
                     @endif
                 </div>
             </article>

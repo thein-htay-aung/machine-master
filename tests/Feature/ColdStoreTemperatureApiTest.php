@@ -46,6 +46,58 @@ class ColdStoreTemperatureApiTest extends TestCase
         $this->get(route('cold-stores.index'))->assertOk()->assertSee('Offline');
     }
 
+    public function test_equipment_history_filters_group_and_date_and_preserves_unknown_states(): void
+    {
+        $plant = Plant::create(['name' => 'WTY']);
+        $role = Role::create(['name' => 'viewer', 'description' => 'Viewer']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        DB::table('cold_store_equipment_logs')->insert([
+            ['equipment_group' => 'cs_2', 'recorded_at' => '2026-01-01 10:05:30', 'power' => 1, 'compressor' => 0, 'condenser' => null, 'evaporator' => 1, 'defrost' => 0],
+            ['equipment_group' => 'cs_3', 'recorded_at' => '2026-01-01 10:05:00', 'power' => 0, 'compressor' => null, 'condenser' => null, 'evaporator' => null, 'defrost' => null],
+            ['equipment_group' => 'cs_2', 'recorded_at' => '2026-01-02 10:05:00', 'power' => 0, 'compressor' => null, 'condenser' => null, 'evaporator' => null, 'defrost' => null],
+        ]);
+
+        $response = $this->actingAs($user)->get(route('cold-stores.index', ['date' => '2026-01-01', 'equipment_group' => 'cs_2']))->assertOk();
+        $chart = $response->viewData('equipmentChart');
+        $this->assertCount(1, $chart);
+        $this->assertSame('10:05:30', $chart[0]['time']);
+        $this->assertEquals(605.5, $chart[0]['minute']);
+        $this->assertTrue($chart[0]['power']);
+        $this->assertFalse($chart[0]['compressor']);
+        $this->assertNull($chart[0]['condenser']);
+        $response->assertSee('cold-store-equipment-chart');
+        $this->get(route('cold-stores.index', ['equipment_group' => 'invalid']))->assertSessionHasErrors('equipment_group');
+    }
+
+    public function test_estimated_running_hours_exclude_gaps_unknowns_and_other_groups(): void
+    {
+        $plant = Plant::create(['name' => 'WTY']);
+        $role = Role::create(['name' => 'viewer', 'description' => 'Viewer']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        $samples = [
+            ['2025-12-31 23:57:00', 1, 1, null],
+            ['2026-01-01 00:02:00', 0, 1, 1],
+            ['2026-01-01 00:07:00', 1, 0, 0],
+            ['2026-01-01 00:20:00', 1, 1, 1],
+            ['2026-01-01 23:57:00', 1, 0, null],
+            ['2026-01-02 00:02:00', 0, 1, 1],
+        ];
+        foreach ($samples as [$date, $power, $compressor, $condenser]) {
+            DB::table('cold_store_equipment_logs')->insert([
+                'equipment_group' => 'cs_2', 'recorded_at' => $date, 'power' => $power,
+                'compressor' => $compressor, 'condenser' => $condenser, 'evaporator' => null, 'defrost' => 0,
+            ]);
+        }
+        DB::table('cold_store_equipment_logs')->insert(['equipment_group' => 'cs_3', 'recorded_at' => '2026-01-01 00:04:00', 'power' => 1]);
+        $response = $this->actingAs($user)->get(route('cold-stores.index', ['date' => '2026-01-01', 'equipment_group' => 'cs_2']))->assertOk();
+        $totals = $response->viewData('equipmentTotals');
+        $this->assertSame(['on_seconds' => 300, 'covered_seconds' => 600], $totals['power']);
+        $this->assertSame(['on_seconds' => 420, 'covered_seconds' => 600], $totals['compressor']);
+        $this->assertSame(['on_seconds' => 300, 'covered_seconds' => 300], $totals['condenser']);
+        $this->assertSame(['on_seconds' => 0, 'covered_seconds' => 0], $totals['evaporator']);
+        $response->assertSee('0.08 h')->assertSee('0.12 h')->assertDontSee('Covered:');
+    }
+
     public function test_equipment_values_are_unknown_when_offline_or_outdated(): void
     {
         $plant = Plant::create(['name' => 'WTY']);
