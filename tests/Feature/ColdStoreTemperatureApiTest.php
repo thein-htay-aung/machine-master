@@ -24,7 +24,7 @@ class ColdStoreTemperatureApiTest extends TestCase
         return collect(array_keys(config('cold_stores.equipment_groups')))
             ->mapWithKeys(fn ($group) => [$group => [
                 'compressor' => true, 'condenser' => false, 'evaporator' => null,
-                'defrost' => false, 'alarm' => false,
+                'defrost' => false, 'power' => false,
             ]])->all();
     }
 
@@ -108,11 +108,40 @@ class ColdStoreTemperatureApiTest extends TestCase
         $payload['recorded_at'] = '2026-01-01 09:59:00';
         $this->postJson('/api/cold-store-temperatures', $payload, $headers)->assertUnprocessable()->assertJsonValidationErrors('recorded_at');
         $payload['recorded_at'] = '2026-01-01 10:01:00';
-        unset($payload['machine_status']['cs_2']['alarm']);
-        $this->postJson('/api/cold-store-temperatures', $payload, $headers)->assertUnprocessable()->assertJsonValidationErrors('machine_status.cs_2.alarm');
+        unset($payload['machine_status']['cs_2']['power']);
+        $this->postJson('/api/cold-store-temperatures', $payload, $headers)->assertUnprocessable()->assertJsonValidationErrors('machine_status.cs_2.power');
         $this->assertDatabaseCount('cold_store_temperatures', 6);
         $this->assertDatabaseCount('cold_store_equipment_logs', 8);
         $this->assertSame('2026-01-01 10:00:00', DB::table('cold_store_equipment_statuses')->where('equipment_group', 'cs_2')->value('recorded_at'));
+    }
+
+    public function test_power_is_saved_and_shown_without_treating_legacy_alarm_as_power(): void
+    {
+        $plant = Plant::create(['name' => 'WTY']);
+        $role = Role::create(['name' => 'viewer', 'description' => 'Viewer']);
+        $user = User::factory()->create(['role_id' => $role->id, 'plant_id' => $plant->id]);
+        $this->travelTo(\Carbon\Carbon::parse('2026-01-01 10:00:00'));
+        config(['cold_stores.api_key' => 'test-key']);
+        $statuses = $this->statuses();
+        $statuses['cs_1_cold_a']['power'] = true;
+        $statuses['cs_1_cold_b']['power'] = null;
+        $headers = ['X-API-Key' => 'test-key'];
+        $this->postJson('/api/cold-store-temperatures', ['readings' => $this->readings(), 'machine_status' => $statuses], $headers)->assertCreated();
+        $this->assertDatabaseHas('cold_store_equipment_statuses', ['equipment_group' => 'cs_1_cold_a', 'power' => 1]);
+        $this->assertDatabaseHas('cold_store_equipment_logs', ['equipment_group' => 'cs_1_cold_b', 'power' => null]);
+        $this->actingAs($user)->get(route('cold-stores.index'))->assertOk()
+            ->assertSee('aria-label="Power: ON"', false)->assertSee('aria-label="Power: OFF"', false)
+            ->assertSee('aria-label="Power: Unknown"', false)->assertDontSee('aria-label="Alarm:', false);
+
+        foreach ($statuses as &$status) {
+            unset($status['power']);
+            $status['alarm'] = true;
+        }
+        unset($status);
+        $this->travel(5)->minutes();
+        $this->postJson('/api/cold-store-temperatures', ['readings' => $this->readings(), 'machine_status' => $statuses], $headers)->assertCreated();
+        $this->assertDatabaseHas('cold_store_equipment_statuses', ['equipment_group' => 'cs_1_cold_a', 'power' => null, 'alarm' => 1]);
+        $this->get(route('cold-stores.index'))->assertOk()->assertSee('aria-label="Power: Unknown"', false)->assertDontSee('aria-label="Power: ON"', false);
     }
 
     public function test_offset_timestamp_is_stored_in_the_application_timezone(): void

@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class ColdStoreTemperatureController extends Controller
 {
-    private const SIGNALS = ['compressor', 'condenser', 'evaporator', 'defrost', 'alarm'];
+    private const SIGNALS = ['compressor', 'condenser', 'evaporator', 'defrost'];
 
     public function store(Request $request)
     {
@@ -33,13 +33,21 @@ class ColdStoreTemperatureController extends Controller
         if ($request->exists('machine_status')) {
             $rules['machine_status'] = ['required', 'array:'.implode(',', $groupNames)];
             foreach ($groupNames as $group) {
-                $rules['machine_status.'.$group] = ['required', 'array:'.implode(',', self::SIGNALS)];
+                $rules['machine_status.'.$group] = ['required', 'array:'.implode(',', [...self::SIGNALS, 'power', 'alarm'])];
                 foreach (self::SIGNALS as $signal) {
                     $rules['machine_status.'.$group.'.'.$signal] = ['present', 'nullable', 'boolean'];
                 }
+                $rules['machine_status.'.$group.'.power'] = ['sometimes', 'nullable', 'boolean'];
+                $rules['machine_status.'.$group.'.alarm'] = ['sometimes', 'nullable', 'boolean'];
             }
         }
         $validated = $request->validate($rules);
+
+        foreach ($validated['machine_status'] ?? [] as $group => $signals) {
+            if (!array_key_exists('power', $signals) && !array_key_exists('alarm', $signals)) {
+                throw ValidationException::withMessages(['machine_status.'.$group.'.power' => 'The power field must be present.']);
+            }
+        }
 
         $receivedNames = collect($validated['readings'])->pluck('cold_store')->sort()->values()->all();
         $expectedNames = collect($storeNames)->sort()->values()->all();
@@ -104,6 +112,8 @@ class ColdStoreTemperatureController extends Controller
                 foreach (self::SIGNALS as $signal) {
                     $values[$signal] = $signals[$signal] === null ? null : (bool) $signals[$signal];
                 }
+                $values['power'] = !array_key_exists('power', $signals) || $signals['power'] === null ? null : (bool) $signals['power'];
+                $values['alarm'] = !array_key_exists('alarm', $signals) || $signals['alarm'] === null ? null : (bool) $signals['alarm'];
                 DB::table('cold_store_equipment_statuses')->where('equipment_group', $group)->update($values + [
                     'recorded_at' => $recordedAt,
                     'last_logged_at' => $saveHistory ? $recordedAt : $current->last_logged_at,

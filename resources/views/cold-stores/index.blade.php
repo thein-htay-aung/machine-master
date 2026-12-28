@@ -4,11 +4,14 @@
     <style>
         .cold-dashboard {
             max-width: 1440px;
+            color: #213b4a;
         }
 
         .cold-header {
-            background: linear-gradient(120deg, #10354a, #155b70);
-            border-radius: 1rem;
+            background: linear-gradient(115deg, #102f43 0%, #145166 70%, #1b6975 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 1.1rem;
+            box-shadow: 0 0.5rem 1.25rem rgba(16, 47, 67, 0.12);
             color: #fff;
         }
 
@@ -21,15 +24,15 @@
         }
 
         .cold-plc {
-            min-width: 210px;
-            background: rgba(255, 255, 255, 0.1);
+            min-width: 225px;
+            background: rgba(4, 27, 42, 0.24);
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 0.8rem;
         }
 
         .cold-plc-indicator {
-            width: 0.6rem;
-            height: 0.6rem;
+            width: 0.65rem;
+            height: 0.65rem;
             border-radius: 50%;
             display: inline-block;
         }
@@ -43,14 +46,15 @@
         }
 
         .cold-card {
-            border: 1px solid #e1e8ed;
-            border-radius: 0.9rem;
-            box-shadow: 0 0.25rem 0.8rem rgba(23, 49, 65, 0.05);
+            overflow: hidden;
+            border: 1px solid #dce8ec;
+            border-radius: 1rem;
+            box-shadow: 0 0.3rem 1rem rgba(23, 49, 65, 0.06);
         }
 
         .cold-card-heading {
-            color: #1a3544;
-            font-size: 1rem;
+            color: #18394a;
+            font-size: 1.02rem;
             line-height: 1.4;
         }
 
@@ -67,8 +71,8 @@
         }
 
         .cold-temperature {
-            color: #123746;
-            font-size: clamp(2.1rem, 4vw, 2.8rem);
+            color: #103c50;
+            font-size: clamp(2.25rem, 4vw, 3rem);
             font-weight: 700;
             letter-spacing: -0.04em;
             line-height: 1.1;
@@ -80,8 +84,14 @@
             font-weight: 600;
         }
 
+        .cold-temperature-panel {
+            background: #f2f8f9;
+            border: 1px solid #e3eff1;
+            border-radius: 0.75rem;
+        }
+
         .cold-equipment {
-            border-top: 1px solid #e8eef1;
+            border-top: 1px solid #e6edf0;
         }
 
         .cold-equipment-name {
@@ -90,16 +100,63 @@
             font-weight: 600;
         }
 
-        .cold-signal {
+        .cold-power {
             display: inline-flex;
             align-items: center;
-            gap: 0.3rem;
-            border-radius: 0.4rem;
-            padding: 0.35rem 0.5rem;
-            font-size: 0.75rem;
+            gap: 0.35rem;
+            color: #516874;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .cold-power-lamp {
+            width: 0.75rem;
+            height: 0.75rem;
+            display: inline-block;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 1px rgba(48, 74, 87, 0.16);
+        }
+
+        .cold-power-lamp.is-on { background: #21865a; }
+        .cold-power-lamp.is-off { background: #c9757f; }
+        .cold-power-lamp.is-unknown { background: #aab5ba; }
+
+        .cold-signal {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            min-width: 0;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.6rem;
+            font-size: 0.76rem;
             font-weight: 600;
             line-height: 1.2;
         }
+
+        .cold-signal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.35rem;
+        }
+
+        .cold-signal i {
+            flex-shrink: 0;
+        }
+
+        .cold-legend {
+            color: #657985;
+            font-size: 0.75rem;
+        }
+
+        .cold-legend i {
+            font-size: 0.8rem;
+        }
+
+        .cold-legend-on { color: #176b46; }
+        .cold-legend-off { color: #a84c58; }
+        .cold-legend-unknown { color: #6e7e87; }
 
         .cold-signal-on {
             background: #d9f4e4;
@@ -134,6 +191,11 @@
             .cold-history-form input {
                 min-width: 0;
                 width: 100%;
+            }
+
+            .cold-signal {
+                font-size: 0.72rem;
+                padding: 0.45rem 0.5rem;
             }
         }
     </style>
@@ -171,6 +233,11 @@
                 <h2 class="h5 mb-1">Current readings</h2>
                 <p class="small text-muted mb-0">Temperature and equipment status by cold store</p>
             </div>
+            <div class="cold-legend d-flex flex-wrap gap-3" aria-label="Status legend">
+                <span><i class="bi bi-check-circle-fill cold-legend-on" aria-hidden="true"></i> On</span>
+                <span><i class="bi bi-dash-circle cold-legend-off" aria-hidden="true"></i> Off</span>
+                <span><i class="bi bi-question-circle cold-legend-unknown" aria-hidden="true"></i> Unknown</span>
+            </div>
         </div>
 
         <div class="row g-3">
@@ -189,7 +256,7 @@
                                 </span>
                             </div>
 
-                            <div class="my-3">
+                            <div class="cold-temperature-panel p-3 my-3">
                                 <div class="small text-muted mb-1">Temperature</div>
                                 @if($reading)
                                     <span class="cold-temperature">{{ number_format($reading->temperature, 1) }}</span>
@@ -204,21 +271,27 @@
                                     $equipment = $equipmentStatuses->get($groupKey);
                                     $equipmentTime = $equipment ? \Carbon\Carbon::parse($equipment->recorded_at) : null;
                                     $equipmentCurrent = $plcOnline && $equipmentTime && $equipmentTime->betweenIncluded(now()->subMinutes(3), now());
+                                    $power = $equipmentCurrent ? $equipment?->power : null;
+                                    $powerState = $power === null ? 'Unknown' : ((bool) $power ? 'ON' : 'OFF');
+                                    $powerClass = $power === null ? 'is-unknown' : ((bool) $power ? 'is-on' : 'is-off');
                                 @endphp
                                 <div class="cold-equipment pt-3 mt-3">
                                     <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
                                         <span class="cold-equipment-name">{{ $group['label'] ? 'Equipment '.$group['label'] : 'Equipment' }}</span>
-                                        @if(!$equipment)
-                                            <span class="small text-muted">No status received</span>
-                                        @endif
+                                        <span class="cold-power" role="img" aria-label="Power: {{ $powerState }}" title="Power: {{ $powerState }}">
+                                            Power <span class="cold-power-lamp {{ $powerClass }}" aria-hidden="true"></span>
+                                        </span>
                                     </div>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @foreach(['compressor' => 'Compressor', 'condenser' => 'Condenser', 'evaporator' => 'Evaporator', 'defrost' => 'Defrost', 'alarm' => 'Alarm'] as $signal => $label)
+                                    @if(!$equipment)
+                                        <div class="small text-muted mb-2">No status received</div>
+                                    @endif
+                                    <div class="cold-signal-grid">
+                                        @foreach(['compressor' => 'Compressor', 'condenser' => 'Condenser', 'evaporator' => 'Evaporator', 'defrost' => 'Defrost'] as $signal => $label)
                                             @php
                                                 $value = $equipmentCurrent ? $equipment?->$signal : null;
                                                 $state = $value === null ? 'Unknown' : ((bool) $value ? 'ON' : 'OFF');
                                                 $color = $value === null ? 'cold-signal-unknown' : ((bool) $value ? 'cold-signal-on' : 'cold-signal-off');
-                                                $icon = $value === null ? 'bi-question-circle' : ((bool) $value ? ($signal === 'alarm' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') : 'bi-dash-circle');
+                                                $icon = $value === null ? 'bi-question-circle' : ((bool) $value ? 'bi-check-circle-fill' : 'bi-dash-circle');
                                             @endphp
                                             <span class="cold-signal {{ $color }}" aria-label="{{ $label }}: {{ $state }}" title="{{ $label }}: {{ $state }}">
                                                 {{ $label }} <i class="bi {{ $icon }}" aria-hidden="true"></i>

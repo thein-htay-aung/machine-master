@@ -1,6 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
+    <style>
+        .repair-index-table tbody td {
+            padding-top: 0.375rem;
+            padding-bottom: 0.375rem;
+        }
+    </style>
+
     <div class="container px-2 px-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center gap-2">
@@ -84,7 +91,7 @@
                     @endforelse
                 </div>
                 <div class="table-responsive d-none d-md-block">
-                    <table class="table table-sm table-bordered table-hover align-middle">
+                    <table class="table table-sm table-bordered table-hover align-middle repair-index-table">
                         <thead class="table-success">
                             <tr>
                                 <th>Repair No.</th>
